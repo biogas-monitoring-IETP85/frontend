@@ -1,6 +1,6 @@
 import { PARAM_LABELS, formatAge, formatTime } from "../utils/format";
 
-export default function KpiGrid({ data, onNavigate }) {
+export default function KpiGrid({ data, onNavigate, isAdmin = false }) {
   const latest = data?.latest_reading || null;
   const trend6h = data?.temp_trend_6h;
   const roc1h = data?.temp_rate_of_change_1h;
@@ -186,7 +186,7 @@ export default function KpiGrid({ data, onNavigate }) {
             ? `Last feeding: ${feed.days} d ago (${feed.event_type})`
             : "Last feeding: None recorded"}
         </div>
-        {!ret?.available && onNavigate && (
+        {isAdmin && !ret?.available && onNavigate && (
           <button
             type="button"
             className="link-action"
@@ -227,7 +227,7 @@ export default function KpiGrid({ data, onNavigate }) {
             ? `MANUAL gas bag: ${mg.value} ${mg.unit} (${formatTime(mg.recorded_at)} · ${mg.operator})`
             : "MANUAL gas bag: None recorded"}
         </div>
-        {(!est?.available || !mg) && onNavigate && (
+        {isAdmin && (!est?.available || !mg) && onNavigate && (
           <button
             type="button"
             className="link-action"

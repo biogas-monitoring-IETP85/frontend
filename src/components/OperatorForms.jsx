@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 import { apiJson } from "../api";
 import { formatTime } from "../utils/format";
 
-export default function OperatorForms({ config, manualReadings, feedEvents, onSaved }) {
+export default function OperatorForms({
+  config,
+  manualReadings,
+  feedEvents,
+  onSaved,
+  isAdmin = false,
+}) {
   // Manual Reading form state
   const [manualType, setManualType] = useState("gas_bag_volume");
   const [manualValue, setManualValue] = useState("");
@@ -113,7 +119,29 @@ export default function OperatorForms({ config, manualReadings, feedEvents, onSa
   }
 
   return (
-    <section className="forms-grid section-block">
+    <>
+      {!isAdmin && (
+        <section className="welcome-banner section-block" role="note">
+          <div>
+            <strong>Viewer Read-Only Access</strong>
+            <div className="muted" style={{ fontSize: "0.84rem", marginTop: "0.15rem" }}>
+              You can view recorded manual entries and feeding events below. Administrator
+              privileges are required to submit entries or modify configuration.
+            </div>
+          </div>
+        </section>
+      )}
+      {/* Section A: Process Records (Admin & Viewer) */}
+      <section className="section-block" aria-label="Process Records">
+        <div className="ops-section-header">
+          <h3>Process Records</h3>
+          <span className="muted">
+            {isAdmin
+              ? "Record manual gas-bag checks, daily logs, seeding, and feeding events"
+              : "Manual gas-bag checks, daily observations, seeding, and feeding events (read-only)"}
+          </span>
+        </div>
+        <div className="forms-grid">
       {/* Manual Gas-Bag & Daily Observations */}
       <article className="card card-accent-sky">
         <div className="card-header">
@@ -124,10 +152,11 @@ export default function OperatorForms({ config, manualReadings, feedEvents, onSa
                 <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
               </svg>
             </span>
-            <h2>Record Manual Reading / Daily Log</h2>
+            <h2>{isAdmin ? "Record Manual Reading / Daily Log" : "Manual Readings & Daily Logs"}</h2>
           </div>
           <span className="badge badge-manual">MANUAL</span>
         </div>
+        {isAdmin && (
         <form className="stack-form" onSubmit={submitManual}>
           <label>
             Entry Type
@@ -174,6 +203,7 @@ export default function OperatorForms({ config, manualReadings, feedEvents, onSa
             {manualFeedback.text}
           </div>
         </form>
+        )}
         <div className="mini-table-wrap">
           {manualReadings.length > 0 ? (
             <table className="mini-table">
@@ -214,10 +244,11 @@ export default function OperatorForms({ config, manualReadings, feedEvents, onSa
                 <path d="M7 10c0-3.5 2.5-6 5-8 2.5 2 5 4.5 5 8a5 5 0 0 1-10 0Z" />
               </svg>
             </span>
-            <h2>Record Seeding / Feed Event</h2>
+            <h2>{isAdmin ? "Record Seeding / Feed Event" : "Seeding & Feed Events"}</h2>
           </div>
           <span className="unit-tag">Process Events</span>
         </div>
+        {isAdmin && (
         <form className="stack-form" onSubmit={submitFeed}>
           <label>
             Event Type
@@ -265,6 +296,7 @@ export default function OperatorForms({ config, manualReadings, feedEvents, onSa
             {feedFeedback.text}
           </div>
         </form>
+        )}
         <div className="mini-table-wrap">
           {feedEvents.length > 0 ? (
             <table className="mini-table">
@@ -292,9 +324,19 @@ export default function OperatorForms({ config, manualReadings, feedEvents, onSa
           )}
         </div>
       </article>
+        </div>
+      </section>
 
-      {/* Approved Process & Alarm Configuration */}
-      <article className="card card-accent-indigo">
+      {/* Section B: System Configuration (Admin only) */}
+      {isAdmin && (
+      <section className="section-block" aria-label="System Configuration">
+        <div className="ops-section-header">
+          <h3>System Configuration</h3>
+          <span className="muted">
+            Temperature alarm limits, digester stage duration, and retention parameters
+          </span>
+        </div>
+        <article className="card card-accent-indigo">
         <div className="card-header">
           <div className="kpi-title-group">
             <span className="kpi-icon icon-indigo" aria-hidden="true">
@@ -429,6 +471,8 @@ export default function OperatorForms({ config, manualReadings, feedEvents, onSa
           </div>
         </form>
       </article>
-    </section>
+      </section>
+      )}
+    </>
   );
 }

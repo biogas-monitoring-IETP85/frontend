@@ -1,14 +1,21 @@
-import { useCallback, useEffect, useState } from "react";
-import { apiJson } from "./api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { API_CONFIG_ERROR, apiJson, getAuthToken, setAuthToken } from "./api";
 import AlertsSection from "./components/AlertsSection";
 import HistoryCharts from "./components/HistoryCharts";
 import KpiGrid from "./components/KpiGrid";
+import LoginPage from "./components/LoginPage";
 import OperatorForms from "./components/OperatorForms";
+import RegisterPage from "./components/RegisterPage";
 import ReportsSection from "./components/ReportsSection";
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
 
 export default function App() {
+  const [user, setUser] = useState(null);
+  const [authChecking, setAuthChecking] = useState(() => Boolean(getAuthToken()) && !API_CONFIG_ERROR);
+  const [authView, setAuthView] = useState("login");
+  const [authNotice, setAuthNotice] = useState("");
+
   const [activeTab, setActiveTab] = useState("overview");
   const [mode, setMode] = useState("real");
   const [includeCleared, setIncludeCleared] = useState(false);
@@ -17,7 +24,7 @@ export default function App() {
 
   const [refreshSeconds, setRefreshSeconds] = useState(5);
   const [countdown, setCountdown] = useState(5);
-  const [backendError, setBackendError] = useState("");
+  const [backendError, setBackendError] = useState(API_CONFIG_ERROR);
 
   const [currentData, setCurrentData] = useState(null);
   const [alerts, setAlerts] = useState([]);
@@ -25,19 +32,86 @@ export default function App() {
   const [manualReadings, setManualReadings] = useState([]);
   const [feedEvents, setFeedEvents] = useState([]);
 
+  const mountedRef = useRef(true);
+  const inFlightRef = useRef(false);
+  const pollControllerRef = useRef(null);
+
+  const clearSession = useCallback((noticeText = "") => {
+    setAuthToken("");
+    if (pollControllerRef.current) {
+      pollControllerRef.current.abort();
+      pollControllerRef.current = null;
+    }
+    setUser(null);
+    setCurrentData(null);
+    setAlerts([]);
+    setHistory(null);
+    setManualReadings([]);
+    setFeedEvents([]);
+    setBackendError(API_CONFIG_ERROR);
+    setAuthView("login");
+    setAuthNotice(noticeText);
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const token = getAuthToken();
+    if (!token || API_CONFIG_ERROR) {
+      setAuthChecking(false);
+      return () => {
+        mountedRef.current = false;
+      };
+    }
+
+    apiJson("/api/v1/auth/me")
+      .then((res) => {
+        if (!mountedRef.current) return;
+        setUser(res.user);
+      })
+      .catch(() => {
+        if (!mountedRef.current) return;
+        clearSession("");
+      })
+      .finally(() => {
+        if (mountedRef.current) setAuthChecking(false);
+      });
+
+    return () => {
+      mountedRef.current = false;
+      if (pollControllerRef.current) {
+        pollControllerRef.current.abort();
+      }
+    };
+  }, [clearSession]);
+
   const refreshAll = useCallback(async () => {
+    if (!user) return;
+    if (API_CONFIG_ERROR) {
+      setBackendError(API_CONFIG_ERROR);
+      return;
+    }
+    if (inFlightRef.current) {
+      return;
+    }
+
+    inFlightRef.current = true;
+    const controller = new AbortController();
+    pollControllerRef.current = controller;
+
     const histParams = new URLSearchParams({ data_source: mode });
     if (filterStart) histParams.set("start", filterStart);
     if (filterEnd) histParams.set("end", filterEnd);
 
     try {
+      const reqOpts = { signal: controller.signal };
       const [cur, al, hist, man, feeds] = await Promise.all([
-        apiJson(`/api/v1/dashboard/current?data_source=${mode}`),
-        apiJson(`/api/v1/alerts?data_source=${mode}&include_cleared=${includeCleared}`),
-        apiJson(`/api/v1/readings/history?${histParams.toString()}`),
-        apiJson("/api/v1/manual-readings"),
-        apiJson("/api/v1/feed-events"),
+        apiJson(`/api/v1/dashboard/current?data_source=${mode}`, reqOpts),
+        apiJson(`/api/v1/alerts?data_source=${mode}&include_cleared=${includeCleared}`, reqOpts),
+        apiJson(`/api/v1/readings/history?${histParams.toString()}`, reqOpts),
+        apiJson("/api/v1/manual-readings", reqOpts),
+        apiJson("/api/v1/feed-events", reqOpts),
       ]);
+      if (!mountedRef.current) return;
       const nextRefresh = Number(cur?.config?.dashboard_refresh_s || 5);
       setRefreshSeconds(nextRefresh);
       setCountdown(nextRefresh);
@@ -48,33 +122,101 @@ export default function App() {
       setManualReadings(man.manual_readings || []);
       setFeedEvents(feeds.feed_events || []);
     } catch (err) {
+      if (!mountedRef.current || err?.kind === "abort") {
+        return;
+      }
+      if (err?.status === 401) {
+        clearSession("Session expired. Please sign in again.");
+        return;
+      }
       setBackendError(
-        err instanceof TypeError
-          ? "Cannot reach backend API (port 8000). Start the backend server: cd backend && python main.py"
+        err?.kind === "config" || err?.kind === "timeout" || err?.kind === "network"
+          ? err.message
           : `Dashboard update failed: ${err.message}`
       );
       setCountdown(refreshSeconds);
       console.error("Dashboard refresh failed:", err);
+    } finally {
+      inFlightRef.current = false;
+      if (pollControllerRef.current === controller) {
+        pollControllerRef.current = null;
+      }
     }
-  }, [mode, includeCleared, filterStart, filterEnd, refreshSeconds]);
+  }, [user, mode, includeCleared, filterStart, filterEnd, refreshSeconds, clearSession]);
 
   useEffect(() => {
-    refreshAll();
-  }, [refreshAll]);
+    if (user) {
+      refreshAll();
+    }
+  }, [user, refreshAll]);
 
   useEffect(() => {
+    if (!user) return undefined;
     const timer = setInterval(() => {
       setCountdown((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [user]);
 
   useEffect(() => {
-    if (countdown === 0) {
+    if (user && countdown === 0 && !API_CONFIG_ERROR) {
       refreshAll();
     }
-  }, [countdown, refreshAll]);
+  }, [user, countdown, refreshAll]);
 
+  async function handleLogout() {
+    try {
+      await apiJson("/api/v1/auth/logout", { method: "POST" });
+    } catch {
+      // Clear local session regardless of network outcome
+    }
+    clearSession("You have been signed out.");
+  }
+
+  if (authChecking) {
+    return (
+      <div className="auth-shell">
+        <div className="card auth-card">
+          <p className="muted" style={{ margin: 0, textAlign: "center" }}>
+            Checking authentication session...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    if (authView === "register") {
+      return (
+        <RegisterPage
+          onRegistered={(msg) => {
+            setAuthNotice(msg);
+            setAuthView("login");
+          }}
+          onBackToLogin={() => {
+            setAuthNotice("");
+            setAuthView("login");
+          }}
+        />
+      );
+    }
+    return (
+      <LoginPage
+        notice={authNotice}
+        onSuccess={(loggedInUser) => {
+          setAuthNotice("");
+          setActiveTab("overview");
+          setUser(loggedInUser);
+        }}
+        onGoRegister={() => {
+          setAuthNotice("");
+          setAuthView("register");
+        }}
+      />
+    );
+  }
+
+  const isAdmin = user.role === "admin";
   const activeAlerts = currentData?.active_alerts || [];
 
   return (
@@ -85,6 +227,7 @@ export default function App() {
         activeAlertCount={activeAlerts.length}
         mode={mode}
         onModeChange={(nextMode) => setMode(nextMode)}
+        isAdmin={isAdmin}
       />
 
       <div className="main-area">
@@ -94,12 +237,18 @@ export default function App() {
           currentData={currentData}
           countdown={countdown}
           onRefresh={refreshAll}
+          user={user}
+          onLogout={handleLogout}
+          isAdmin={isAdmin}
         />
 
         <main className="container">
           {backendError && (
             <section className="alert-item section-block" role="alert">
-              <strong>Backend Disconnected:</strong> {backendError}
+              <strong>
+                {API_CONFIG_ERROR ? "API Configuration Error:" : "Backend Connection Issue:"}
+              </strong>{" "}
+              {backendError}
             </section>
           )}
 
@@ -143,7 +292,7 @@ export default function App() {
                 </section>
               )}
 
-              <KpiGrid data={currentData} onNavigate={setActiveTab} />
+              <KpiGrid data={currentData} onNavigate={setActiveTab} isAdmin={isAdmin} />
 
               <HistoryCharts
                 history={history}
@@ -166,6 +315,7 @@ export default function App() {
               includeCleared={includeCleared}
               onToggleCleared={setIncludeCleared}
               detailed
+              isAdmin={isAdmin}
             />
           )}
 
@@ -190,11 +340,17 @@ export default function App() {
               manualReadings={manualReadings}
               feedEvents={feedEvents}
               onSaved={refreshAll}
+              isAdmin={isAdmin}
             />
           )}
 
           {activeTab === "reports" && (
-            <ReportsSection mode={mode} filterStart={filterStart} filterEnd={filterEnd} />
+            <ReportsSection
+              mode={mode}
+              filterStart={filterStart}
+              filterEnd={filterEnd}
+              isAdmin={isAdmin}
+            />
           )}
         </main>
       </div>

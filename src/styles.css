@@ -91,6 +91,26 @@ body {
   box-shadow: 2px 0 12px rgba(6, 78, 59, 0.05);
 }
 
+.sidebar-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.mobile-menu-btn {
+  display: none;
+  padding: 0.36rem 0.72rem;
+  font-size: 0.82rem;
+}
+
+.sidebar-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  flex: 1;
+}
+
 .sidebar-brand {
   display: flex;
   align-items: center;
@@ -361,7 +381,8 @@ body {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  flex-wrap: wrap;
+  gap: 0.55rem;
 }
 
 .refresh-group {
@@ -417,24 +438,25 @@ body {
 
 .forms-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 1.1rem;
 }
 
 .charts-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 1rem;
   margin-top: 0.85rem;
 }
 
 .charts-grid-detailed {
-  grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
 }
 
 /* Styled Cards with Consistent Accents Across All Pages */
 .card {
   position: relative;
+  min-width: 0;
   overflow: hidden;
   background: linear-gradient(180deg, #ffffff 0%, #f9fcfa 100%);
   border: 1px solid var(--border);
@@ -501,10 +523,31 @@ body {
   margin-bottom: 1.25rem;
 }
 
+.ops-section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.85rem;
+  margin-bottom: 0.65rem;
+}
+
+.ops-section-header h3 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 750;
+  color: var(--text-strong);
+}
+
+.ops-section-header .muted {
+  font-size: 0.82rem;
+}
+
 .card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 0.65rem;
   margin-bottom: 0.85rem;
   padding-bottom: 0.6rem;
@@ -527,6 +570,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 0.65rem;
 }
@@ -776,6 +820,7 @@ body {
 
 /* Charts */
 .chart-box {
+  min-width: 0;
   border: 1px solid var(--border);
   border-top: 3px solid var(--border-strong);
   border-radius: 12px;
@@ -792,6 +837,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 0.55rem;
 }
@@ -862,6 +908,8 @@ input,
 select,
 textarea {
   font: inherit;
+  max-width: 100%;
+  min-width: 0;
   padding: 0.48rem 0.65rem;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
@@ -966,8 +1014,10 @@ code {
 /* Tables & Reports */
 .mini-table-wrap {
   margin-top: 0.85rem;
+  max-width: 100%;
   max-height: 185px;
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
   font-size: 0.8rem;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -1019,6 +1069,9 @@ code {
   font-size: 0.8rem;
   line-height: 1.5;
   color: var(--text-strong);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .report-summary-grid {
@@ -1104,7 +1157,9 @@ code {
 
 .preset-pills {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
+  max-width: 100%;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: 9px;
@@ -1185,8 +1240,20 @@ code {
     width: 100%;
     height: auto;
     position: static;
+    padding: 0.85rem 1rem;
+    gap: 0.85rem;
     border-right: none;
     border-bottom: 1px solid var(--border);
+  }
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+  .sidebar-body {
+    display: none;
+  }
+  .sidebar-body.sidebar-body-open {
+    display: flex;
+    gap: 0.85rem;
   }
   .sidebar-nav {
     flex-direction: row;
@@ -1198,18 +1265,130 @@ code {
   .nav-item {
     width: auto;
   }
-  .container,
   .topbar {
-    padding-left: 1rem;
-    padding-right: 1rem;
+    position: static;
+    padding: 0.8rem 1rem;
+  }
+  .container {
+    padding: 1rem 1rem 2rem;
   }
 }
 
 @media (max-width: 640px) {
-  .kpi-grid {
-    grid-template-columns: 1fr;
-  }
+  .kpi-grid,
+  .forms-grid,
+  .charts-grid,
+  .charts-grid-detailed,
   .two-col {
     grid-template-columns: 1fr;
   }
+  .card {
+    padding: 1rem 0.95rem;
+  }
+  .kpi-value {
+    font-size: 1.65rem;
+  }
+  .sidebar-nav {
+    flex-direction: column;
+  }
+  .nav-item {
+    width: 100%;
+  }
+  .user-name {
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .auth-shell {
+    padding: 1rem 0.75rem;
+  }
+  .auth-card {
+    padding: 1.05rem;
+  }
+}
+
+/* Authentication Pages & User Role Badges */
+.auth-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  box-shadow: var(--shadow-lg);
+}
+
+.auth-header {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1.1rem;
+}
+
+.auth-title {
+  margin: 0;
+  font-size: 1.25rem;
+  color: var(--text-strong);
+}
+
+.auth-notice {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  border-radius: 10px;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.9rem;
+}
+
+.auth-footer {
+  margin-top: 1.1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+}
+
+.user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.65rem;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.82rem;
+}
+
+.user-name {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.role-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.14rem 0.48rem;
+  border-radius: 999px;
+  letter-spacing: 0.04em;
+}
+
+.role-pill-admin {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.role-pill-viewer {
+  background: #e0f2fe;
+  color: #075985;
 }
