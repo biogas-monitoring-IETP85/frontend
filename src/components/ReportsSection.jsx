@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { API_BASE, apiJson } from "../api";
+import { API_CONFIG_ERROR, apiDownloadCsv, apiJson } from "../api";
 import { formatTime } from "../utils/format";
 
-export default function ReportsSection({ mode, filterStart, filterEnd }) {
+export default function ReportsSection({ mode, filterStart, filterEnd, isAdmin = false }) {
   const [report, setReport] = useState(null);
   const [backups, setBackups] = useState([]);
   const [error, setError] = useState("");
@@ -11,9 +11,10 @@ export default function ReportsSection({ mode, filterStart, filterEnd }) {
   const csvParams = new URLSearchParams({ data_source: mode });
   if (filterStart) csvParams.set("start", filterStart);
   if (filterEnd) csvParams.set("end", filterEnd);
-  const csvHref = `${API_BASE}/api/v1/export/csv?${csvParams.toString()}`;
+  const csvPath = `/api/v1/export/csv?${csvParams.toString()}`;
 
   async function refreshBackups() {
+    if (!isAdmin) return;
     try {
       const res = await apiJson("/api/v1/backups");
       setBackups(res.backups || []);
@@ -24,7 +25,20 @@ export default function ReportsSection({ mode, filterStart, filterEnd }) {
 
   useEffect(() => {
     refreshBackups();
-  }, []);
+  }, [isAdmin]);
+
+  async function handleCsvExport() {
+    if (API_CONFIG_ERROR) {
+      setError(API_CONFIG_ERROR);
+      return;
+    }
+    setError("");
+    try {
+      await apiDownloadCsv(csvPath, `biogas_${mode}_export.csv`);
+    } catch (err) {
+      setError(`CSV export error: ${err.message}`);
+    }
+  }
 
   async function loadReport(kind, url) {
     setLoading(true);
@@ -86,7 +100,9 @@ export default function ReportsSection({ mode, filterStart, filterEnd }) {
                 <path d="M16 17H8" />
               </svg>
             </span>
-            <h2>Reports, CSV Export &amp; Database Backups</h2>
+            <h2>
+              {isAdmin ? "Reports, CSV Export & Database Backups" : "Reports & CSV Export"}
+            </h2>
           </div>
           <div className="btn-row">
             <button
@@ -116,12 +132,14 @@ export default function ReportsSection({ mode, filterStart, filterEnd }) {
             >
               Test-Run Report
             </button>
-            <a className="btn btn-primary" href={csvHref} download>
+            <button type="button" className="btn btn-primary" onClick={handleCsvExport}>
               Export CSV
-            </a>
-            <button type="button" className="btn" onClick={triggerBackup}>
-              Create DB Backup
             </button>
+            {isAdmin && (
+              <button type="button" className="btn" onClick={triggerBackup}>
+                Create DB Backup
+              </button>
+            )}
           </div>
         </div>
 
@@ -250,6 +268,7 @@ export default function ReportsSection({ mode, filterStart, filterEnd }) {
         </div>
       </section>
 
+      {isAdmin && (
       <section className="card section-block card-accent-emerald">
         <div className="card-header">
           <div className="kpi-title-group">
@@ -305,6 +324,7 @@ export default function ReportsSection({ mode, filterStart, filterEnd }) {
           </div>
         )}
       </section>
+      )}
     </>
   );
 }

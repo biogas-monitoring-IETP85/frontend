@@ -27,15 +27,19 @@ export default function AlertsSection({
   includeCleared,
   onToggleCleared,
   detailed = false,
+  isAdmin = false,
 }) {
   const [rejected, setRejected] = useState([]);
 
   useEffect(() => {
-    if (!detailed) return;
+    if (!detailed || !isAdmin) {
+      setRejected([]);
+      return;
+    }
     apiJson("/api/v1/rejected?limit=15")
       .then((res) => setRejected(res.rejected_messages || []))
       .catch(() => {});
-  }, [detailed, alerts]);
+  }, [detailed, isAdmin, alerts]);
 
   return (
     <>
@@ -94,7 +98,8 @@ export default function AlertsSection({
 
       {detailed && (
         <section className="forms-grid section-block">
-          <article className="card card-accent-amber">
+          {isAdmin && (
+            <article className="card card-accent-amber">
             <div className="card-header">
               <div className="kpi-title-group">
                 <span className="kpi-icon icon-amber" aria-hidden="true">
@@ -137,6 +142,7 @@ export default function AlertsSection({
               <div className="empty-state">No rejected payloads recorded.</div>
             )}
           </article>
+          )}
 
           <article className="card card-accent-indigo">
             <div className="card-header">

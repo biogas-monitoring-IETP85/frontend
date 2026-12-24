@@ -1,4 +1,4 @@
-const TAB_TITLES = {
+const ADMIN_TAB_TITLES = {
   overview: {
     title: "Digester Overview",
     subtitle: "Real-time slurry temperature, relative gas trends, and system health",
@@ -12,12 +12,35 @@ const TAB_TITLES = {
     subtitle: "Gap-preserving time series across selected UTC date ranges",
   },
   operations: {
-    title: "Operator Logs & Configuration",
-    subtitle: "Manual gas-bag measurements, seeding/feeding events, and process limits",
+    title: "Process Records & System Configuration",
+    subtitle: "Manual observations, feeding events, and digester alarm/stage configuration",
   },
   reports: {
     title: "Reports & Backups",
     subtitle: "Daily/weekly summaries, test-run comparisons, CSV export, and SQLite recovery",
+  },
+};
+
+const VIEWER_TAB_TITLES = {
+  overview: {
+    title: "Digester Overview",
+    subtitle: "Real-time slurry temperature, relative gas trends, and system health",
+  },
+  alerts: {
+    title: "Alerts",
+    subtitle: "Mode-scoped alarm lifecycle and alert rule thresholds",
+  },
+  history: {
+    title: "Charts & History",
+    subtitle: "Gap-preserving time series across selected UTC date ranges",
+  },
+  operations: {
+    title: "Process Records",
+    subtitle: "Read-only manual gas-bag readings, daily observations, and feeding/seeding events",
+  },
+  reports: {
+    title: "Reports & CSV",
+    subtitle: "Daily/weekly summaries, test-run comparisons, and CSV export",
   },
 };
 
@@ -27,8 +50,18 @@ const MODE_LABELS = {
   replay: "REPLAY MODE",
 };
 
-export default function Topbar({ activeTab, mode, currentData, countdown, onRefresh }) {
-  const info = TAB_TITLES[activeTab] || TAB_TITLES.overview;
+export default function Topbar({
+  activeTab,
+  mode,
+  currentData,
+  countdown,
+  onRefresh,
+  user,
+  onLogout,
+  isAdmin = false,
+}) {
+  const titles = isAdmin ? ADMIN_TAB_TITLES : VIEWER_TAB_TITLES;
+  const info = titles[activeTab] || titles.overview;
   const ledState = currentData?.led_state || "WARNING";
   const ledClass = `led-badge led-${String(ledState).toLowerCase()}`;
 
@@ -48,6 +81,14 @@ export default function Topbar({ activeTab, mode, currentData, countdown, onRefr
         <span className={ledClass} title="Controller Status Priority">
           {ledState}
         </span>
+        {user && (
+          <div className="user-chip" title={user.email}>
+            <span className="user-name">{user.full_name}</span>
+            <span className={`role-pill role-pill-${user.role}`}>
+              {String(user.role).toUpperCase()}
+            </span>
+          </div>
+        )}
         <div className="refresh-group">
           <span className="refresh-timer" title="Auto-refresh countdown">
             <span className="pulse-dot" />
@@ -57,6 +98,11 @@ export default function Topbar({ activeTab, mode, currentData, countdown, onRefr
             Refresh
           </button>
         </div>
+        {user && (
+          <button type="button" className="btn" onClick={onLogout}>
+            Logout
+          </button>
+        )}
       </div>
     </header>
   );
