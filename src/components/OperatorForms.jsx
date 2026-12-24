@@ -1,0 +1,434 @@
+import { useEffect, useState } from "react";
+import { apiJson } from "../api";
+import { formatTime } from "../utils/format";
+
+export default function OperatorForms({ config, manualReadings, feedEvents, onSaved }) {
+  // Manual Reading form state
+  const [manualType, setManualType] = useState("gas_bag_volume");
+  const [manualValue, setManualValue] = useState("");
+  const [manualOperator, setManualOperator] = useState("");
+  const [manualNotes, setManualNotes] = useState("");
+  const [manualFeedback, setManualFeedback] = useState({ text: "", isError: false });
+
+  // Feed / Seeding form state
+  const [feedType, setFeedType] = useState("feeding");
+  const [feedMass, setFeedMass] = useState("");
+  const [feedOperator, setFeedOperator] = useState("");
+  const [feedDesc, setFeedDesc] = useState("");
+  const [feedFeedback, setFeedFeedback] = useState({ text: "", isError: false });
+
+  // Configuration form state
+  const [cfgTmin, setCfgTmin] = useState("");
+  const [cfgTmax, setCfgTmax] = useState("");
+  const [cfgStage, setCfgStage] = useState("starter");
+  const [cfgStageDays, setCfgStageDays] = useState("15");
+  const [cfgFvs, setCfgFvs] = useState("");
+  const [cfgYield, setCfgYield] = useState("");
+  const [cfgRt, setCfgRt] = useState("");
+  const [cfgUpdatedBy, setCfgUpdatedBy] = useState("");
+  const [cfgFeedback, setCfgFeedback] = useState({ text: "", isError: false });
+  const [cfgDirty, setCfgDirty] = useState(false);
+
+  useEffect(() => {
+    if (!config || cfgDirty) return;
+    setCfgTmin(config.temp_alarm_min_c ?? "");
+    setCfgTmax(config.temp_alarm_max_c ?? "");
+    setCfgStage(config.stage_name || "starter");
+    setCfgStageDays(config.stage_duration_days ?? 15);
+    setCfgFvs(config.volatile_solids_fraction ?? "");
+    setCfgYield(config.specific_gas_yield_l_per_kg_vs ?? "");
+    setCfgRt(config.retention_time_days ?? "");
+  }, [config, cfgDirty]);
+
+  async function submitManual(e) {
+    e.preventDefault();
+    try {
+      await apiJson("/api/v1/manual-readings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reading_type: manualType,
+          value: manualValue === "" ? null : Number(manualValue),
+          operator: manualOperator.trim(),
+          notes: manualNotes.trim() || null,
+        }),
+      });
+      setManualFeedback({ text: "Saved MANUAL entry.", isError: false });
+      setManualValue("");
+      setManualNotes("");
+      onSaved();
+    } catch (err) {
+      setManualFeedback({ text: `Error: ${err.message}`, isError: true });
+    }
+  }
+
+  async function submitFeed(e) {
+    e.preventDefault();
+    try {
+      await apiJson("/api/v1/feed-events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          event_type: feedType,
+          feed_mass_kg: feedMass === "" ? null : Number(feedMass),
+          operator: feedOperator.trim(),
+          description: feedDesc.trim() || null,
+        }),
+      });
+      setFeedFeedback({ text: "Feed/stage event recorded.", isError: false });
+      setFeedMass("");
+      setFeedDesc("");
+      onSaved();
+    } catch (err) {
+      setFeedFeedback({ text: `Error: ${err.message}`, isError: true });
+    }
+  }
+
+  async function submitConfig(e) {
+    e.preventDefault();
+    const numOrNull = (v) => (v === "" || v === null ? null : Number(v));
+    try {
+      await apiJson("/api/v1/config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          updated_by: cfgUpdatedBy.trim(),
+          updates: {
+            temp_alarm_min_c: numOrNull(cfgTmin),
+            temp_alarm_max_c: numOrNull(cfgTmax),
+            stage_name: cfgStage,
+            stage_duration_days: numOrNull(cfgStageDays),
+            volatile_solids_fraction: numOrNull(cfgFvs),
+            specific_gas_yield_l_per_kg_vs: numOrNull(cfgYield),
+            retention_time_days: numOrNull(cfgRt),
+          },
+        }),
+      });
+      setCfgDirty(false);
+      setCfgFeedback({ text: "Configuration updated.", isError: false });
+      onSaved();
+    } catch (err) {
+      setCfgFeedback({ text: `Error: ${err.message}`, isError: true });
+    }
+  }
+
+  return (
+    <section className="forms-grid section-block">
+      {/* Manual Gas-Bag & Daily Observations */}
+      <article className="card card-accent-sky">
+        <div className="card-header">
+          <div className="kpi-title-group">
+            <span className="kpi-icon icon-sky" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+            </span>
+            <h2>Record Manual Reading / Daily Log</h2>
+          </div>
+          <span className="badge badge-manual">MANUAL</span>
+        </div>
+        <form className="stack-form" onSubmit={submitManual}>
+          <label>
+            Entry Type
+            <select value={manualType} onChange={(e) => setManualType(e.target.value)} required>
+              <option value="gas_bag_volume">Gas-Bag Volume (L) — MANUAL</option>
+              <option value="manual_temp">Reference Thermometer (°C)</option>
+              <option value="manual_ph">Manual pH Check (target 6.5–7.5)</option>
+              <option value="daily_log">Daily Operator Observation</option>
+            </select>
+          </label>
+          <label>
+            Value (optional for daily observation)
+            <input
+              type="number"
+              step="0.01"
+              value={manualValue}
+              onChange={(e) => setManualValue(e.target.value)}
+              placeholder="e.g. 12.5"
+            />
+          </label>
+          <label>
+            Operator Name
+            <input
+              type="text"
+              required
+              value={manualOperator}
+              onChange={(e) => setManualOperator(e.target.value)}
+              placeholder="e.g. Tsion / Yordanos"
+            />
+          </label>
+          <label>
+            Notes
+            <textarea
+              rows={2}
+              value={manualNotes}
+              onChange={(e) => setManualNotes(e.target.value)}
+              placeholder="Scrubber condition, leak check, slurry notes..."
+            />
+          </label>
+          <button type="submit" className="btn btn-primary">
+            Save Manual Entry
+          </button>
+          <div className={`form-feedback ${manualFeedback.isError ? "form-feedback-error" : ""}`}>
+            {manualFeedback.text}
+          </div>
+        </form>
+        <div className="mini-table-wrap">
+          {manualReadings.length > 0 ? (
+            <table className="mini-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Type</th>
+                  <th>Value</th>
+                  <th>Op</th>
+                </tr>
+              </thead>
+              <tbody>
+                {manualReadings.slice(0, 6).map((r) => (
+                  <tr key={r.id}>
+                    <td title={r.recorded_at}>{formatTime(r.recorded_at)}</td>
+                    <td>{r.reading_type.replaceAll("_", " ")}</td>
+                    <td>
+                      {r.value ?? ""} {r.unit || ""}
+                    </td>
+                    <td>{r.operator}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div className="empty-state">No manual entries yet.</div>
+          )}
+        </div>
+      </article>
+
+      {/* Feed & Seeding Events */}
+      <article className="card card-accent-emerald">
+        <div className="card-header">
+          <div className="kpi-title-group">
+            <span className="kpi-icon icon-emerald" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 22v-7" />
+                <path d="M7 10c0-3.5 2.5-6 5-8 2.5 2 5 4.5 5 8a5 5 0 0 1-10 0Z" />
+              </svg>
+            </span>
+            <h2>Record Seeding / Feed Event</h2>
+          </div>
+          <span className="unit-tag">Process Events</span>
+        </div>
+        <form className="stack-form" onSubmit={submitFeed}>
+          <label>
+            Event Type
+            <select value={feedType} onChange={(e) => setFeedType(e.target.value)} required>
+              <option value="feeding">Feeding Event</option>
+              <option value="seeding">Digester Seeding (Sets Stage Start)</option>
+              <option value="stage_change">Stage Transition</option>
+              <option value="maintenance">Scrubber / Maintenance</option>
+            </select>
+          </label>
+          <label>
+            Feed Mass (kg, optional)
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              value={feedMass}
+              onChange={(e) => setFeedMass(e.target.value)}
+              placeholder="e.g. 3.5"
+            />
+          </label>
+          <label>
+            Operator Name
+            <input
+              type="text"
+              required
+              value={feedOperator}
+              onChange={(e) => setFeedOperator(e.target.value)}
+              placeholder="e.g. Yordanos"
+            />
+          </label>
+          <label>
+            Description
+            <input
+              type="text"
+              value={feedDesc}
+              onChange={(e) => setFeedDesc(e.target.value)}
+              placeholder="1:1 fresh cow dung & water dilution"
+            />
+          </label>
+          <button type="submit" className="btn btn-primary">
+            Record Event
+          </button>
+          <div className={`form-feedback ${feedFeedback.isError ? "form-feedback-error" : ""}`}>
+            {feedFeedback.text}
+          </div>
+        </form>
+        <div className="mini-table-wrap">
+          {feedEvents.length > 0 ? (
+            <table className="mini-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Type</th>
+                  <th>Mass</th>
+                  <th>Op</th>
+                </tr>
+              </thead>
+              <tbody>
+                {feedEvents.slice(0, 6).map((r) => (
+                  <tr key={r.id}>
+                    <td title={r.event_time}>{formatTime(r.event_time)}</td>
+                    <td>{r.event_type.replaceAll("_", " ")}</td>
+                    <td>{r.feed_mass_kg ?? "-"} kg</td>
+                    <td>{r.operator}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div className="empty-state">No feed events yet.</div>
+          )}
+        </div>
+      </article>
+
+      {/* Approved Process & Alarm Configuration */}
+      <article className="card card-accent-indigo">
+        <div className="card-header">
+          <div className="kpi-title-group">
+            <span className="kpi-icon icon-indigo" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.72 0-1.25.4-1.51 1Z" />
+              </svg>
+            </span>
+            <h2>Process &amp; Alarm Parameters</h2>
+          </div>
+          <span className="unit-tag">Traceable Config</span>
+        </div>
+        <form className="stack-form" onSubmit={submitConfig}>
+          <div className="two-col">
+            <label>
+              Temp Min Alarm (°C)
+              <input
+                type="number"
+                step="0.1"
+                value={cfgTmin}
+                onChange={(e) => {
+                  setCfgDirty(true);
+                  setCfgTmin(e.target.value);
+                }}
+                placeholder="Unset"
+              />
+            </label>
+            <label>
+              Temp Max Alarm (°C)
+              <input
+                type="number"
+                step="0.1"
+                value={cfgTmax}
+                onChange={(e) => {
+                  setCfgDirty(true);
+                  setCfgTmax(e.target.value);
+                }}
+                placeholder="Unset"
+              />
+            </label>
+          </div>
+          <div className="two-col">
+            <label>
+              Stage Name
+              <select
+                value={cfgStage}
+                onChange={(e) => {
+                  setCfgDirty(true);
+                  setCfgStage(e.target.value);
+                }}
+              >
+                <option value="starter">Starter (15 d)</option>
+                <option value="main">Main Batch (25-27 d)</option>
+              </select>
+            </label>
+            <label>
+              Stage Duration (days)
+              <input
+                type="number"
+                step="1"
+                min="1"
+                value={cfgStageDays}
+                onChange={(e) => {
+                  setCfgDirty(true);
+                  setCfgStageDays(e.target.value);
+                }}
+              />
+            </label>
+          </div>
+          <div className="two-col">
+            <label>
+              Volatile Solids f_VS
+              <input
+                type="number"
+                step="0.001"
+                min="0"
+                max="1"
+                value={cfgFvs}
+                onChange={(e) => {
+                  setCfgDirty(true);
+                  setCfgFvs(e.target.value);
+                }}
+                placeholder="e.g. 0.14"
+              />
+            </label>
+            <label>
+              Specific Yield Y (L/kg VS)
+              <input
+                type="number"
+                step="1"
+                min="0"
+                value={cfgYield}
+                onChange={(e) => {
+                  setCfgDirty(true);
+                  setCfgYield(e.target.value);
+                }}
+                placeholder="e.g. 300"
+              />
+            </label>
+          </div>
+          <div className="two-col">
+            <label>
+              Retention Time RT (days)
+              <input
+                type="number"
+                step="0.5"
+                min="1"
+                value={cfgRt}
+                onChange={(e) => {
+                  setCfgDirty(true);
+                  setCfgRt(e.target.value);
+                }}
+                placeholder="e.g. 26"
+              />
+            </label>
+            <label>
+              Updated By
+              <input
+                type="text"
+                required
+                value={cfgUpdatedBy}
+                onChange={(e) => setCfgUpdatedBy(e.target.value)}
+                placeholder="Chemical / SW Lead"
+              />
+            </label>
+          </div>
+          <button type="submit" className="btn btn-primary">
+            Update Configuration
+          </button>
+          <div className={`form-feedback ${cfgFeedback.isError ? "form-feedback-error" : ""}`}>
+            {cfgFeedback.text}
+          </div>
+        </form>
+      </article>
+    </section>
+  );
+}
