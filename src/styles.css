@@ -524,53 +524,43 @@ body {
   margin-bottom: 0;
 }
 
-/* Unified 4-column live telemetry panel */
+/* 4-column live telemetry grid */
 .telemetry-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.telemetry-cell {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-xs);
-  overflow: hidden;
-}
-
-.telemetry-cell {
-  padding: 1.05rem 1.15rem;
+  padding: 1rem 1.15rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 0.65rem;
   min-width: 0;
-  border-right: 1px solid var(--border);
 }
 
-.telemetry-cell:last-child {
-  border-right: none;
-}
-
-/* Unified 2-column process summary strip */
+/* 2-column process summary grid */
 .process-strip {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.process-cell {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-xs);
-  overflow: hidden;
-}
-
-.process-cell {
-  padding: 0.95rem 1.15rem;
+  padding: 1rem 1.15rem;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
   min-width: 0;
-  border-right: 1px solid var(--border);
-}
-
-.process-cell:last-child {
-  border-right: none;
 }
 
 .kpi-card-head {
@@ -1470,13 +1460,6 @@ code {
   .telemetry-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .telemetry-cell:nth-child(2n) {
-    border-right: none;
-  }
-  .telemetry-cell:nth-child(1),
-  .telemetry-cell:nth-child(2) {
-    border-bottom: 1px solid var(--border);
-  }
   .charts-grid {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   }
@@ -1532,15 +1515,6 @@ code {
   .charts-grid-detailed,
   .two-col {
     grid-template-columns: 1fr;
-  }
-  .telemetry-cell,
-  .process-cell {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-  .telemetry-cell:last-child,
-  .process-cell:last-child {
-    border-bottom: none;
   }
   .card {
     padding: 0.95rem;
