@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API_CONFIG_ERROR, apiJson, getAuthToken, getDeviceStatus, setAuthToken } from "./api";
+import { describeAlert } from "./utils/format";
 import AlertsSection from "./components/AlertsSection";
 import HistoryCharts from "./components/HistoryCharts";
 import KpiGrid from "./components/KpiGrid";
@@ -308,7 +309,7 @@ export default function App() {
                       <strong>
                         {activeAlerts.length} active alert{activeAlerts.length > 1 ? "s" : ""}:
                       </strong>{" "}
-                      {activeAlerts.map((a) => a.alert_type).join(", ")}
+                      {activeAlerts.map((a) => describeAlert(a.alert_type).title).join(", ")}
                     </div>
                     <button
                       type="button"

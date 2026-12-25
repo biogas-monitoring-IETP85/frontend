@@ -1,23 +1,23 @@
 import { useEffect, useState } from "react";
 import { apiJson } from "../api";
-import { formatTime } from "../utils/format";
+import { describeAlert, formatTime } from "../utils/format";
 
 const ALERT_RULES = [
   {
-    name: "sensor_disconnected",
-    trigger: "DS18B20 temperature_valid=false or null temperature in 3 consecutive readings",
+    type: "controller_offline",
+    trigger: "ESP32 unreachable over Wi-Fi or no reading received within threshold",
   },
   {
-    name: "temp_out_of_range",
-    trigger: "3 consecutive temperature readings outside configured limits (default 30–35 °C)",
+    type: "sensor_disconnected",
+    trigger: "DS18B20 returned invalid or null temperature 3 times in a row",
   },
   {
-    name: "controller_offline",
-    trigger: "ESP32 unreachable on GET /data or no reading received within offline threshold",
+    type: "temp_out_of_range",
+    trigger: "Temperature stayed outside configured target (default 30-35 °C) for 3 readings",
   },
   {
-    name: "invalid_data",
-    trigger: "3 or more malformed or invalid payloads within 1 hour",
+    type: "invalid_data",
+    trigger: "3 or more malformed or out-of-range payloads in 1 hour",
   },
 ];
 
@@ -63,35 +63,46 @@ export default function AlertsSection({
             Show cleared history
           </label>
         </div>
-        <div className="alerts-list">
+        <div className="alerts-feed">
           {alerts.length === 0 ? (
             <div className="empty-state">
-              No alerts recorded for {mode.toUpperCase()} mode.
+              No alerts for {mode.toUpperCase()} mode.
             </div>
           ) : (
-            alerts.map((a) => (
-              <div
-                key={a.id}
-                className={`alert-item ${a.status === "cleared" ? "alert-cleared" : ""}`}
-              >
-                <div>
-                  <strong>
-                    [{a.status.toUpperCase()}] {a.alert_type}
-                  </strong>{" "}
-                  ({a.device_id})
-                  <div>{a.details || ""}</div>
+            alerts.map((a) => {
+              const meta = describeAlert(a.alert_type);
+              const isCleared = a.status === "cleared";
+              return (
+                <div
+                  key={a.id}
+                  className={`alert-row ${isCleared ? "alert-row-cleared" : ""}`}
+                >
+                  <div className="alert-row-main">
+                    <div className="alert-row-title">
+                      <span className={`status-inline ${isCleared ? "status-ok" : "status-err"}`}>
+                        <span className="status-dot" />
+                        {isCleared ? "Resolved" : "Active"}
+                      </span>
+                      <strong>{meta.title}</strong>
+                      <span className="unit-tag">{a.device_id}</span>
+                    </div>
+                    {meta.summary && <div className="alert-row-summary">{meta.summary}</div>}
+                    {a.details && (
+                      <div className="alert-row-detail">
+                        Details: {a.details}
+                      </div>
+                    )}
+                    {!isCleared && meta.hint && (
+                      <div className="alert-row-hint">{meta.hint}</div>
+                    )}
+                  </div>
+                  <div className="alert-row-time" title={a.start_time}>
+                    <div>Started: {formatTime(a.start_time)}</div>
+                    {a.clear_time ? <div>Resolved: {formatTime(a.clear_time)}</div> : null}
+                  </div>
                 </div>
-                <div className="muted" title={a.start_time}>
-                  Started: {formatTime(a.start_time)}
-                  {a.clear_time ? (
-                    <>
-                      <br />
-                      Cleared: {formatTime(a.clear_time)}
-                    </>
-                  ) : null}
-                </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </section>
@@ -160,15 +171,15 @@ export default function AlertsSection({
               <table className="mini-table">
                 <thead>
                   <tr>
-                    <th>Alert Type</th>
+                    <th>Alert</th>
                     <th>Trigger Condition</th>
                   </tr>
                 </thead>
                 <tbody>
                   {ALERT_RULES.map((rule) => (
-                    <tr key={rule.name}>
+                    <tr key={rule.type}>
                       <td>
-                        <code>{rule.name}</code>
+                        <strong>{describeAlert(rule.type).title}</strong>
                       </td>
                       <td>{rule.trigger}</td>
                     </tr>

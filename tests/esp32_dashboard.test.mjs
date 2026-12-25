@@ -54,6 +54,7 @@ const [
   { default: Topbar },
   { default: HistoryCharts },
   { default: OperatorForms },
+  { default: AlertsSection },
   { default: LoginPage },
   { default: RegisterPage },
 ] = await Promise.all([
@@ -62,6 +63,7 @@ const [
   loadFrontendModule("src/components/Topbar.jsx"),
   loadFrontendModule("src/components/HistoryCharts.jsx"),
   loadFrontendModule("src/components/OperatorForms.jsx"),
+  loadFrontendModule("src/components/AlertsSection.jsx"),
   loadFrontendModule("src/components/LoginPage.jsx"),
   loadFrontendModule("src/components/RegisterPage.jsx"),
 ]);
@@ -322,6 +324,31 @@ test("Auth pages render and api.js handles device endpoints, auth headers, and A
     React.createElement(RegisterPage, { onRegistered: () => {}, onBackToLogin: () => {} })
   );
   assert.match(regHtml, /Viewer Registration/);
+
+  const alertsHtml = renderToStaticMarkup(
+    React.createElement(AlertsSection, {
+      mode: "real",
+      alerts: [
+        {
+          id: 1,
+          device_id: "DIG-01",
+          alert_type: "controller_offline",
+          status: "active",
+          details: "Request timed out after 5.0s connecting to http://192.168.1.105/data",
+          start_time: "2026-12-25T10:00:00Z",
+          clear_time: null,
+        },
+      ],
+      includeCleared: false,
+      onToggleCleared: () => {},
+      detailed: true,
+      isAdmin: true,
+    })
+  );
+  assert.match(alertsHtml, /ESP32 Unreachable/);
+  assert.match(alertsHtml, /The server could not connect to the ESP32 over Wi-Fi\./);
+  assert.match(alertsHtml, /Request timed out after 5\.0s/);
+  assert.doesNotMatch(alertsHtml, /\[ACTIVE\] controller_offline/);
 
   apiMod.setAuthToken("tok-abc-123");
   const calls = [];
