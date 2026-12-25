@@ -259,61 +259,68 @@ export default function App() {
 
           {activeTab === "overview" && (
             <>
-              {!backendError && mode === "real" && deviceStatus?.connection_status === "OFFLINE" && (
-                <section className="alert-item section-block" role="status">
+              {!backendError && mode === "real" && currentData && !currentData.has_messages ? (
+                <section
+                  className={
+                    deviceStatus?.connection_status === "OFFLINE"
+                      ? "alert-item section-block"
+                      : "welcome-banner section-block"
+                  }
+                  role="status"
+                >
                   <div>
-                    <strong>ESP32 Offline ({deviceStatus.device_id}):</strong>{" "}
-                    {deviceStatus.last_error || "Backend cannot reach the configured ESP32 endpoint."}
+                    <strong>
+                      {deviceStatus?.connection_status === "OFFLINE"
+                        ? `ESP32 Offline (${deviceStatus.device_id}) — No readings yet`
+                        : "Waiting for physical ESP32 readings in REAL mode"}
+                    </strong>
+                    <div className="muted" style={{ fontSize: "0.82rem", marginTop: "0.15rem" }}>
+                      {deviceStatus?.connection_status === "OFFLINE"
+                        ? deviceStatus.last_error ||
+                          `Cannot reach ${deviceStatus.esp32_url}/data.`
+                        : deviceStatus?.polling_enabled
+                          ? `Polling ${deviceStatus.esp32_url}/data every ${deviceStatus.poll_interval_seconds}s.`
+                          : "Background polling is paused. Enable it in Process Records & Config."}
+                    </div>
                   </div>
-                  {isAdmin && (
+                  <div className="banner-actions">
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => setActiveTab("operations")}
+                      >
+                        Configure ESP32 →
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => setMode("simulated")}
+                    >
+                      View SIMULATED Demo →
+                    </button>
+                  </div>
+                </section>
+              ) : (
+                activeAlerts.length > 0 && (
+                  <section className="alert-item section-block">
+                    <div>
+                      <strong>
+                        {activeAlerts.length} Active Alert{activeAlerts.length > 1 ? "s" : ""} (
+                        {mode.toUpperCase()}):
+                      </strong>{" "}
+                      {activeAlerts.map((a) => a.alert_type).join(", ")}
+                    </div>
                     <button
                       type="button"
                       className="btn"
-                      onClick={() => setActiveTab("operations")}
+                      onClick={() => setActiveTab("alerts")}
                     >
-                      Configure ESP32 →
+                      Open Alerts →
                     </button>
-                  )}
-                </section>
-              )}
-
-              {!backendError && currentData && !currentData.has_messages && mode === "real" && (
-                <section className="welcome-banner section-block">
-                  <div>
-                    <strong>No physical ESP32 readings yet in REAL mode.</strong>
-                    <div className="muted" style={{ fontSize: "0.84rem", marginTop: "0.15rem" }}>
-                      {deviceStatus?.polling_enabled
-                        ? `Backend is polling ${deviceStatus.esp32_url}/data every ${deviceStatus.poll_interval_seconds}s. Or switch to SIMULATED mode to explore sample data.`
-                        : "Enable ESP32 polling in Process Records & Config, or switch to SIMULATED mode to explore sample data."}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => setMode("simulated")}
-                  >
-                    View SIMULATED Demo →
-                  </button>
-                </section>
-              )}
-
-              {activeAlerts.length > 0 && (
-                <section className="alert-item section-block">
-                  <div>
-                    <strong>
-                      {activeAlerts.length} Active Alert{activeAlerts.length > 1 ? "s" : ""} (
-                      {mode.toUpperCase()}):
-                    </strong>{" "}
-                    {activeAlerts.map((a) => a.alert_type).join(", ")}
-                  </div>
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => setActiveTab("alerts")}
-                  >
-                    Open Alerts →
-                  </button>
-                </section>
+                  </section>
+                )
               )}
 
               <KpiGrid

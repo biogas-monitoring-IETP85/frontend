@@ -86,259 +86,283 @@ export default function KpiGrid({ data, deviceStatus, mode = "real", onNavigate,
   return (
     <section className="kpi-grid" aria-label="Current Process Readings">
       {/* 1. Reactor Temperature */}
-      <article className="card kpi-card card-accent-rose">
-        <div className="kpi-top">
-          <div className="kpi-title-group">
-            <span className="kpi-icon icon-rose" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0Z" />
-              </svg>
-            </span>
-            <h2>Reactor Temperature</h2>
+      <article className="card kpi-card">
+        <div className="kpi-card-head">
+          <div className="kpi-top">
+            <div className="kpi-title-group">
+              <span className="kpi-icon icon-rose" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0Z" />
+                </svg>
+              </span>
+              <h2>Reactor Temperature</h2>
+            </div>
+            <span className="unit-tag">°C · DS18B20</span>
           </div>
-          <span className="unit-tag">°C · DS18B20</span>
+          <div className={`kpi-value ${!hasTemp || tempFault ? "kpi-empty" : ""}`}>
+            {tempFault
+              ? "SENSOR FAULT"
+              : hasTemp
+                ? `${Number(latest.reactor_temp).toFixed(2)} °C`
+                : "Unavailable"}
+          </div>
         </div>
-        <div className={`kpi-value ${!hasTemp || tempFault ? "kpi-empty" : ""}`}>
-          {tempFault
-            ? "SENSOR FAULT"
-            : hasTemp
-              ? `${Number(latest.reactor_temp).toFixed(2)} °C`
-              : "Unavailable"}
-        </div>
-        <div className="bits-list" style={{ marginTop: 0, marginBottom: "0.45rem" }}>
-          {latest && (
-            <span className={`bit-chip ${tempFault ? "bit-err" : "bit-ok"}`}>
-              {tempFault ? "Temperature Invalid (Sensor Fault)" : "Temperature Valid"}
-            </span>
-          )}
-          {sampleCount !== null && (
-            <span className="bit-chip">{sampleCount}-sample median</span>
-          )}
-          <span className="bit-chip">Target: {tMinCfg}–{tMaxCfg} °C</span>
-        </div>
-        <div className="kpi-metrics-stack">
-          <div className={`kpi-trend kpi-trend-${trendTone}`}>{trendText}</div>
-          <div className="kpi-trend">{rocText}</div>
+        <div className="kpi-card-body">
+          <div className="bits-list">
+            {latest && (
+              <span className={`bit-chip ${tempFault ? "bit-err" : "bit-ok"}`}>
+                {tempFault ? "Temperature Invalid (Sensor Fault)" : "Temperature Valid"}
+              </span>
+            )}
+            {sampleCount !== null && (
+              <span className="bit-chip">{sampleCount}-sample median</span>
+            )}
+            <span className="bit-chip">Target: {tMinCfg}–{tMaxCfg} °C</span>
+          </div>
+          <div className="kpi-metrics-stack">
+            <div className={`kpi-trend kpi-trend-${trendTone}`}>{trendText}</div>
+            <div className="kpi-trend">{rocText}</div>
+          </div>
         </div>
       </article>
 
       {/* 2. MQ-4 Methane-related Sensor Trend */}
-      <article className="card kpi-card card-accent-emerald">
-        <div className="kpi-top">
-          <div className="kpi-title-group">
-            <span className="kpi-icon icon-emerald" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 2c2.5 3.5 5 6.5 5 10a5 5 0 1 1-10 0c0-3.5 2.5-6.5 5-10Z" />
-              </svg>
+      <article className="card kpi-card">
+        <div className="kpi-card-head">
+          <div className="kpi-top">
+            <div className="kpi-title-group">
+              <span className="kpi-icon icon-emerald" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M12 2c2.5 3.5 5 6.5 5 10a5 5 0 1 1-10 0c0-3.5 2.5-6.5 5-10Z" />
+                </svg>
+              </span>
+              <h2>MQ-4 Methane-related Sensor Trend</h2>
+            </div>
+            <span className="badge badge-rel">
+              {isRealMode || hasMq4Pct ? "NORMALIZED %" : "RELATIVE TREND"}
             </span>
-            <h2>MQ-4 Methane-related Sensor Trend</h2>
           </div>
-          <span className="badge badge-rel">
-            {isRealMode || hasMq4Pct ? "NORMALIZED %" : "RELATIVE TREND"}
-          </span>
+          <div
+            className={`kpi-value ${
+              !hasMq4Pct && !hasMq4Mv && !warmingUp ? "kpi-empty" : ""
+            }`}
+          >
+            {warmingUp
+              ? "WARMING UP"
+              : hasMq4Pct
+                ? `${Number(latest.mq4_trend_percent).toFixed(1)}%`
+                : hasMq4Mv
+                  ? `${Number(latest.mq4_mv).toFixed(1)} mV`
+                  : "Unavailable"}
+          </div>
         </div>
-        <div
-          className={`kpi-value ${
-            !hasMq4Pct && !hasMq4Mv && !warmingUp ? "kpi-empty" : ""
-          }`}
-        >
-          {warmingUp
-            ? "WARMING UP"
-            : hasMq4Pct
-              ? `${Number(latest.mq4_trend_percent).toFixed(1)}%`
-              : hasMq4Mv
-                ? `${Number(latest.mq4_mv).toFixed(1)} mV`
-                : "Unavailable"}
-        </div>
-        <div className="kpi-sub">
-          {isRealMode || hasMq4Pct
-            ? "Normalized sensor trend (%) — not calibrated methane concentration"
-            : "Methane-related trend (relative mV, not % CH₄)"}
-        </div>
-        <div className="bits-list">
-          {sampleCount !== null && <span className="bit-chip">{sampleCount}-sample median</span>}
-          {warmingUp && <span className="badge badge-warn">Sensor warming up</span>}
+        <div className="kpi-card-body">
+          <div className="kpi-sub">
+            {isRealMode || hasMq4Pct
+              ? "Normalized sensor trend (%) — not calibrated methane concentration"
+              : "Methane-related trend (relative mV, not % CH₄)"}
+          </div>
+          <div className="bits-list">
+            {sampleCount !== null && <span className="bit-chip">{sampleCount}-sample median</span>}
+            {warmingUp && <span className="badge badge-warn">Sensor warming up</span>}
+          </div>
         </div>
       </article>
 
       {/* 3. MQ-135 Gas Sensor Trend */}
-      <article className="card kpi-card card-accent-sky">
-        <div className="kpi-top">
-          <div className="kpi-title-group">
-            <span className="kpi-icon icon-sky" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" />
-              </svg>
+      <article className="card kpi-card">
+        <div className="kpi-card-head">
+          <div className="kpi-top">
+            <div className="kpi-title-group">
+              <span className="kpi-icon icon-sky" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" />
+                </svg>
+              </span>
+              <h2>MQ-135 Gas Sensor Trend</h2>
+            </div>
+            <span className="badge badge-rel">
+              {isRealMode || hasMq135Pct ? "NORMALIZED %" : "RELATIVE TREND"}
             </span>
-            <h2>MQ-135 Gas Sensor Trend</h2>
           </div>
-          <span className="badge badge-rel">
-            {isRealMode || hasMq135Pct ? "NORMALIZED %" : "RELATIVE TREND"}
-          </span>
+          <div
+            className={`kpi-value ${
+              !hasMq135Pct && !hasMq135Mv && !warmingUp ? "kpi-empty" : ""
+            }`}
+          >
+            {warmingUp
+              ? "WARMING UP"
+              : hasMq135Pct
+                ? `${Number(latest.mq135_trend_percent).toFixed(1)}%`
+                : hasMq135Mv
+                  ? `${Number(latest.mq135_mv).toFixed(1)} mV`
+                  : "Unavailable"}
+          </div>
         </div>
-        <div
-          className={`kpi-value ${
-            !hasMq135Pct && !hasMq135Mv && !warmingUp ? "kpi-empty" : ""
-          }`}
-        >
-          {warmingUp
-            ? "WARMING UP"
-            : hasMq135Pct
-              ? `${Number(latest.mq135_trend_percent).toFixed(1)}%`
-              : hasMq135Mv
-                ? `${Number(latest.mq135_mv).toFixed(1)} mV`
-                : "Unavailable"}
-        </div>
-        <div className="kpi-sub">
-          {isRealMode || hasMq135Pct
-            ? "Normalized gas sensor trend (%) — not a calibrated gas/H₂S concentration"
-            : "Relative gas sensor trend (mV, not a calibrated gas/H₂S concentration)"}
-        </div>
-        <div className="bits-list">
-          {sampleCount !== null && <span className="bit-chip">{sampleCount}-sample median</span>}
-          {warmingUp && <span className="badge badge-warn">Sensor warming up</span>}
+        <div className="kpi-card-body">
+          <div className="kpi-sub">
+            {isRealMode || hasMq135Pct
+              ? "Normalized gas sensor trend (%) — not a calibrated gas/H₂S concentration"
+              : "Relative gas sensor trend (mV, not a calibrated gas/H₂S concentration)"}
+          </div>
+          <div className="bits-list">
+            {sampleCount !== null && <span className="bit-chip">{sampleCount}-sample median</span>}
+            {warmingUp && <span className="badge badge-warn">Sensor warming up</span>}
+          </div>
         </div>
       </article>
 
       {/* 4. Device Status */}
-      <article className="card kpi-card card-accent-indigo">
-        <div className="kpi-top">
-          <div className="kpi-title-group">
-            <span className="kpi-icon icon-indigo" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="4" y="4" width="16" height="16" rx="2" />
-                <rect x="9" y="9" width="6" height="6" />
-              </svg>
-            </span>
-            <h2>Device Status</h2>
-          </div>
-          {isRealMode ? (
-            <span className={`led-badge ${realConnBadge.cls}`}>{realConnBadge.label}</span>
-          ) : (
-            <span className={ledClass}>{ledState}</span>
-          )}
-        </div>
-        <div className={`kpi-value-sm ${!data?.has_messages && !deviceStatus?.connected ? "kpi-empty" : ""}`}>
-          {linkText}
-        </div>
-        <div className="kpi-sub" title={latest ? `UTC: ${latest.effective_ts}` : ""}>
-          Device: <strong>{data?.device_id || deviceStatus?.device_id || "DIG-01"}</strong> ·{" "}
-          {isRealMode
-            ? deviceStatus?.last_successful_poll
-              ? `Last communication: ${formatTime(deviceStatus.last_successful_poll)}`
-              : latest
-                ? `Last stored: ${formatTime(latest.effective_ts)}`
-                : "Waiting for first reading"
-            : latest
-              ? `${formatTime(latest.effective_ts)} (${latest.ts_source})`
-              : "Waiting for first reading"}
-        </div>
-        {isRealMode && deviceStatus && (
-          <div className="kpi-sub">
-            Poll interval: <strong>{deviceStatus.poll_interval_seconds}s</strong>
-            {deviceStatus.polling_enabled ? " (auto)" : " (paused)"}
-            {deviceStatus.last_error ? ` · Error: ${deviceStatus.last_error}` : ""}
-          </div>
-        )}
-        <div className="bits-list">
-          {isRealMode ? (
-            <>
-              {latest && (
-                <span className={`bit-chip ${tempFault ? "bit-err" : "bit-ok"}`}>
-                  {tempFault ? "Temperature Sensor Fault" : "DS18B20 Valid"}
-                </span>
-              )}
-              {sampleCount !== null && <span className="bit-chip">{sampleCount}-sample median</span>}
-            </>
-          ) : data?.decoded_status?.length > 0 ? (
-            data.decoded_status.map((b) => (
-              <span key={b.bit} className="bit-chip" title={b.description}>
-                {b.name}
+      <article className="card kpi-card">
+        <div className="kpi-card-head">
+          <div className="kpi-top">
+            <div className="kpi-title-group">
+              <span className="kpi-icon icon-indigo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="4" y="4" width="16" height="16" rx="2" />
+                  <rect x="9" y="9" width="6" height="6" />
+                </svg>
               </span>
-            ))
-          ) : latest ? (
-            <span className="bit-chip bit-ok">All Sensors OK</span>
-          ) : null}
+              <h2>Device Status</h2>
+            </div>
+            {isRealMode ? (
+              <span className={`led-badge ${realConnBadge.cls}`}>{realConnBadge.label}</span>
+            ) : (
+              <span className={ledClass}>{ledState}</span>
+            )}
+          </div>
+          <div className={`kpi-value-sm ${!data?.has_messages && !deviceStatus?.connected ? "kpi-empty" : ""}`}>
+            {linkText}
+          </div>
+        </div>
+        <div className="kpi-card-body">
+          <div className="kpi-sub" title={latest ? `UTC: ${latest.effective_ts}` : ""}>
+            Device: <strong>{data?.device_id || deviceStatus?.device_id || "DIG-01"}</strong> ·{" "}
+            {isRealMode
+              ? deviceStatus?.last_successful_poll
+                ? `Last communication: ${formatTime(deviceStatus.last_successful_poll)}`
+                : latest
+                  ? `Last stored: ${formatTime(latest.effective_ts)}`
+                  : "Waiting for first reading"
+              : latest
+                ? `${formatTime(latest.effective_ts)} (${latest.ts_source})`
+                : "Waiting for first reading"}
+          </div>
+          {isRealMode && deviceStatus && (
+            <div className="kpi-sub">
+              Poll interval: <strong>{deviceStatus.poll_interval_seconds}s</strong>
+              {deviceStatus.polling_enabled ? " (auto)" : " (paused)"}
+              {deviceStatus.last_error ? ` · Error: ${deviceStatus.last_error}` : ""}
+            </div>
+          )}
+          <div className="bits-list">
+            {isRealMode ? (
+              <>
+                {latest && (
+                  <span className={`bit-chip ${tempFault ? "bit-err" : "bit-ok"}`}>
+                    {tempFault ? "Temperature Sensor Fault" : "DS18B20 Valid"}
+                  </span>
+                )}
+                {sampleCount !== null && <span className="bit-chip">{sampleCount}-sample median</span>}
+              </>
+            ) : data?.decoded_status?.length > 0 ? (
+              data.decoded_status.map((b) => (
+                <span key={b.bit} className="bit-chip" title={b.description}>
+                  {b.name}
+                </span>
+              ))
+            ) : latest ? (
+              <span className="bit-chip bit-ok">All Sensors OK</span>
+            ) : null}
+          </div>
         </div>
       </article>
 
       {/* 5. Retention & Feeding */}
-      <article className="card kpi-card card-accent-amber">
-        <div className="kpi-top">
-          <div className="kpi-title-group">
-            <span className="kpi-icon icon-amber" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v5l3 2" />
-              </svg>
-            </span>
-            <h2>Digester Stage &amp; Feeding</h2>
+      <article className="card kpi-card">
+        <div className="kpi-card-head">
+          <div className="kpi-top">
+            <div className="kpi-title-group">
+              <span className="kpi-icon icon-amber" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+              </span>
+              <h2>Digester Stage &amp; Feeding</h2>
+            </div>
+            <span className="unit-tag">Process Log</span>
           </div>
-          <span className="unit-tag">Process Log</span>
+          <div className={`kpi-value-sm ${!ret?.available ? "kpi-empty" : ""}`}>
+            {ret?.available ? `${ret.days_remaining} days remaining` : "Not started"}
+          </div>
         </div>
-        <div className={`kpi-value-sm ${!ret?.available ? "kpi-empty" : ""}`}>
-          {ret?.available ? `${ret.days_remaining} days remaining` : "Not started"}
+        <div className="kpi-card-body">
+          <div className="kpi-sub">
+            {ret?.available
+              ? `Stage: ${ret.stage_name} (${ret.elapsed_days} / ${ret.stage_duration_days} d)`
+              : "Record a seeding event to start the countdown."}
+          </div>
+          <div className="kpi-sub">
+            {feed?.available
+              ? `Last feeding: ${feed.days} d ago (${feed.event_type})`
+              : "Last feeding: None recorded"}
+          </div>
+          {isAdmin && !ret?.available && onNavigate && (
+            <button
+              type="button"
+              className="link-action"
+              onClick={() => onNavigate("operations")}
+            >
+              Record seeding event →
+            </button>
+          )}
         </div>
-        <div className="kpi-sub">
-          {ret?.available
-            ? `Stage: ${ret.stage_name} (${ret.elapsed_days} / ${ret.stage_duration_days} d)`
-            : "Record a seeding event to start the countdown."}
-        </div>
-        <div className="kpi-sub">
-          {feed?.available
-            ? `Last feeding: ${feed.days} d ago (${feed.event_type})`
-            : "Last feeding: None recorded"}
-        </div>
-        {isAdmin && !ret?.available && onNavigate && (
-          <button
-            type="button"
-            className="link-action"
-            onClick={() => onNavigate("operations")}
-          >
-            Record seeding event →
-          </button>
-        )}
       </article>
 
       {/* 6. Gas Estimate vs Manual Gas Bag */}
-      <article className="card kpi-card card-accent-violet">
-        <div className="kpi-top">
-          <div className="kpi-title-group">
-            <span className="kpi-icon icon-violet" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 20V10" />
-                <path d="M18 20V4" />
-                <path d="M6 20v-4" />
-              </svg>
-            </span>
-            <h2>Gas Volume</h2>
+      <article className="card kpi-card">
+        <div className="kpi-card-head">
+          <div className="kpi-top">
+            <div className="kpi-title-group">
+              <span className="kpi-icon icon-violet" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M12 20V10" />
+                  <path d="M18 20V4" />
+                  <path d="M6 20v-4" />
+                </svg>
+              </span>
+              <h2>Gas Volume</h2>
+            </div>
+            <span className="badge badge-est">ESTIMATE / MANUAL</span>
           </div>
-          <span className="badge badge-est">ESTIMATE / MANUAL</span>
+          <div className={`kpi-value-sm ${!est?.available ? "kpi-empty" : ""}`}>
+            {est?.available ? `ESTIMATE: ${est.daily_l_per_day} L/day` : "ESTIMATE: Unavailable"}
+          </div>
         </div>
-        <div className={`kpi-value-sm ${!est?.available ? "kpi-empty" : ""}`}>
-          {est?.available ? `ESTIMATE: ${est.daily_l_per_day} L/day` : "ESTIMATE: Unavailable"}
+        <div className="kpi-card-body">
+          <div className="kpi-sub">
+            {est?.available
+              ? est.formula_version
+              : missingEst.length > 0
+                ? `Needs: ${missingEst.join(", ")}`
+                : ""}
+          </div>
+          <div className="kpi-sub manual-highlight">
+            {mg
+              ? `MANUAL gas bag: ${mg.value} ${mg.unit} (${formatTime(mg.recorded_at)} · ${mg.operator})`
+              : "MANUAL gas bag: None recorded"}
+          </div>
+          {isAdmin && (!est?.available || !mg) && onNavigate && (
+            <button
+              type="button"
+              className="link-action"
+              onClick={() => onNavigate("operations")}
+            >
+              Enter gas or formula inputs →
+            </button>
+          )}
         </div>
-        <div className="kpi-sub">
-          {est?.available
-            ? est.formula_version
-            : missingEst.length > 0
-              ? `Needs: ${missingEst.join(", ")}`
-              : ""}
-        </div>
-        <div className="kpi-sub manual-highlight">
-          {mg
-            ? `MANUAL gas bag: ${mg.value} ${mg.unit} (${formatTime(mg.recorded_at)} · ${mg.operator})`
-            : "MANUAL gas bag: None recorded"}
-        </div>
-        {isAdmin && (!est?.available || !mg) && onNavigate && (
-          <button
-            type="button"
-            className="link-action"
-            onClick={() => onNavigate("operations")}
-          >
-            Enter gas or formula inputs →
-          </button>
-        )}
       </article>
     </section>
   );

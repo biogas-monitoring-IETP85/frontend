@@ -63,9 +63,9 @@ const NAV_ITEMS = [
 ];
 
 const MODE_OPTIONS = [
-  { value: "real", label: "REAL", desc: "Physical ESP32 Digester" },
-  { value: "simulated", label: "SIMULATED", desc: "Test Evidence Only" },
-  { value: "replay", label: "REPLAY", desc: "Recorded Dataset" },
+  { value: "real", label: "REAL · ESP32 Live", desc: "Physical ESP32 digester on local Wi-Fi" },
+  { value: "simulated", label: "SIMULATED · Demo", desc: "Synthetic test scenarios only" },
+  { value: "replay", label: "REPLAY · Dataset", desc: "Recorded historical JSONL dataset" },
 ];
 
 export default function Sidebar({
@@ -77,6 +77,7 @@ export default function Sidebar({
   isAdmin = false,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const activeModeObj = MODE_OPTIONS.find((m) => m.value === mode) || MODE_OPTIONS[0];
 
   function handleNavClick(id) {
     onSelectTab(id);
@@ -126,10 +127,11 @@ export default function Sidebar({
           >
             {MODE_OPTIONS.map((m) => (
               <option key={m.value} value={m.value}>
-                {m.label} — {m.desc}
+                {m.label}
               </option>
             ))}
           </select>
+          <div className="mode-card-desc">{activeModeObj.desc}</div>
         </div>
 
         {/* Navigation */}

@@ -28,7 +28,7 @@ export default function LoginPage({ notice, onSuccess, onGoRegister }) {
 
   return (
     <div className="auth-shell">
-      <div className="card auth-card card-accent-emerald">
+      <div className="card auth-card">
         <div className="auth-header">
           <div className="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">

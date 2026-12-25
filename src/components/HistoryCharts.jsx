@@ -56,7 +56,7 @@ export default function HistoryCharts({
   }
 
   return (
-    <section className="card section-block card-accent-sky">
+    <section className="card section-block">
       <div className="card-header wrap-header">
         <div className="kpi-title-group">
           <span className="kpi-icon icon-sky" aria-hidden="true">

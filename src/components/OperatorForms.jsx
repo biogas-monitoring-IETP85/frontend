@@ -218,7 +218,7 @@ export default function OperatorForms({
         </div>
         <div className="forms-grid">
       {/* Manual Gas-Bag & Daily Observations */}
-      <article className="card card-accent-sky">
+      <article className="card">
         <div className="card-header">
           <div className="kpi-title-group">
             <span className="kpi-icon icon-sky" aria-hidden="true">
@@ -310,7 +310,7 @@ export default function OperatorForms({
       </article>
 
       {/* Feed & Seeding Events */}
-      <article className="card card-accent-emerald">
+      <article className="card">
         <div className="card-header">
           <div className="kpi-title-group">
             <span className="kpi-icon icon-emerald" aria-hidden="true">
@@ -411,7 +411,7 @@ export default function OperatorForms({
             Configure local Wi-Fi ESP32 endpoint, polling cadence, and trigger immediate polls
           </span>
         </div>
-        <article className="card card-accent-emerald">
+        <article className="card">
           <div className="card-header wrap-header">
             <div className="kpi-title-group">
               <span className="kpi-icon icon-emerald" aria-hidden="true">
@@ -542,7 +542,7 @@ export default function OperatorForms({
             Temperature alarm limits, digester stage duration, and retention parameters
           </span>
         </div>
-        <article className="card card-accent-indigo">
+        <article className="card">
         <div className="card-header">
           <div className="kpi-title-group">
             <span className="kpi-icon icon-indigo" aria-hidden="true">

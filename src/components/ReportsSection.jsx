@@ -89,7 +89,7 @@ export default function ReportsSection({ mode, filterStart, filterEnd, isAdmin =
 
   return (
     <>
-      <section className="card section-block card-accent-indigo">
+      <section className="card section-block">
         <div className="card-header wrap-header">
           <div className="kpi-title-group">
             <span className="kpi-icon icon-indigo" aria-hidden="true">
@@ -289,7 +289,7 @@ export default function ReportsSection({ mode, filterStart, filterEnd, isAdmin =
       </section>
 
       {isAdmin && (
-      <section className="card section-block card-accent-emerald">
+      <section className="card section-block">
         <div className="card-header">
           <div className="kpi-title-group">
             <span className="kpi-icon icon-emerald" aria-hidden="true">

@@ -43,7 +43,7 @@ export default function AlertsSection({
 
   return (
     <>
-      <section className="card section-block card-accent-rose">
+      <section className="card section-block">
         <div className="card-header">
           <div className="kpi-title-group">
             <span className="kpi-icon icon-rose" aria-hidden="true">
@@ -99,7 +99,7 @@ export default function AlertsSection({
       {detailed && (
         <section className="forms-grid section-block">
           {isAdmin && (
-            <article className="card card-accent-amber">
+            <article className="card">
             <div className="card-header">
               <div className="kpi-title-group">
                 <span className="kpi-icon icon-amber" aria-hidden="true">
@@ -144,7 +144,7 @@ export default function AlertsSection({
           </article>
           )}
 
-          <article className="card card-accent-indigo">
+          <article className="card">
             <div className="card-header">
               <div className="kpi-title-group">
                 <span className="kpi-icon icon-indigo" aria-hidden="true">
