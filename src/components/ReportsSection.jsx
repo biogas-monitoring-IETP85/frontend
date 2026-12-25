@@ -168,25 +168,25 @@ export default function ReportsSection({ mode, filterStart, filterEnd, isAdmin =
                 <div className="report-stat">
                   <span>Temp Min / Mean / Max</span>
                   <strong>
-                    {report.data.temperature_stats?.min_c ?? "—"} /{" "}
-                    {report.data.temperature_stats?.mean_c ?? "—"} /{" "}
-                    {report.data.temperature_stats?.max_c ?? "—"} °C
+                    {report.data.temperature_stats?.min_c ?? "-"} /{" "}
+                    {report.data.temperature_stats?.mean_c ?? "-"} /{" "}
+                    {report.data.temperature_stats?.max_c ?? "-"} °C
                   </strong>
                 </div>
                 <div className="report-stat">
                   <span>MQ-4 Trend Min / Mean / Max</span>
                   <strong>
-                    {report.data.gas_trend_stats?.mq4_trend_percent?.min ?? "—"} /{" "}
-                    {report.data.gas_trend_stats?.mq4_trend_percent?.mean ?? "—"} /{" "}
-                    {report.data.gas_trend_stats?.mq4_trend_percent?.max ?? "—"} %
+                    {report.data.gas_trend_stats?.mq4_trend_percent?.min ?? "-"} /{" "}
+                    {report.data.gas_trend_stats?.mq4_trend_percent?.mean ?? "-"} /{" "}
+                    {report.data.gas_trend_stats?.mq4_trend_percent?.max ?? "-"} %
                   </strong>
                 </div>
                 <div className="report-stat">
                   <span>MQ-135 Trend Min / Mean / Max</span>
                   <strong>
-                    {report.data.gas_trend_stats?.mq135_trend_percent?.min ?? "—"} /{" "}
-                    {report.data.gas_trend_stats?.mq135_trend_percent?.mean ?? "—"} /{" "}
-                    {report.data.gas_trend_stats?.mq135_trend_percent?.max ?? "—"} %
+                    {report.data.gas_trend_stats?.mq135_trend_percent?.min ?? "-"} /{" "}
+                    {report.data.gas_trend_stats?.mq135_trend_percent?.mean ?? "-"} /{" "}
+                    {report.data.gas_trend_stats?.mq135_trend_percent?.max ?? "-"} %
                   </strong>
                 </div>
                 <div className="report-stat">
@@ -226,7 +226,7 @@ export default function ReportsSection({ mode, filterStart, filterEnd, isAdmin =
                 <div className="report-stat">
                   <span>Messages Received</span>
                   <strong>
-                    {report.data.received_messages} / {report.data.expected_messages ?? "—"}
+                    {report.data.received_messages} / {report.data.expected_messages ?? "-"}
                   </strong>
                 </div>
                 <div className="report-stat">
@@ -234,7 +234,7 @@ export default function ReportsSection({ mode, filterStart, filterEnd, isAdmin =
                   <strong>
                     {report.data.estimated_uptime_percent !== null
                       ? `${report.data.estimated_uptime_percent}%`
-                      : "—"}
+                      : "-"}
                   </strong>
                 </div>
               </div>
@@ -255,8 +255,8 @@ export default function ReportsSection({ mode, filterStart, filterEnd, isAdmin =
                       <tr key={idx}>
                         <td>{formatTime(c.recorded_at)}</td>
                         <td>{c.manual_temp_c}</td>
-                        <td>{c.sensor_temp_c ?? "—"}</td>
-                        <td>{c.delta_c ?? "—"}</td>
+                        <td>{c.sensor_temp_c ?? "-"}</td>
+                        <td>{c.delta_c ?? "-"}</td>
                         <td>{c.operator}</td>
                       </tr>
                     ))}

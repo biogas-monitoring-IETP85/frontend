@@ -6,7 +6,7 @@ export const PARAM_LABELS = {
 };
 
 export function formatTime(isoStr) {
-  if (!isoStr) return "—";
+  if (!isoStr) return "-";
   const d = new Date(isoStr);
   if (Number.isNaN(d.getTime())) return isoStr;
   return d.toLocaleString(undefined, {

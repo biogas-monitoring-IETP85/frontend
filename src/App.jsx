@@ -271,16 +271,15 @@ export default function App() {
                   <div>
                     <strong>
                       {deviceStatus?.connection_status === "OFFLINE"
-                        ? `ESP32 Offline (${deviceStatus.device_id}) — No readings yet`
-                        : "Waiting for physical ESP32 readings in REAL mode"}
+                        ? `ESP32 offline (${deviceStatus.device_id})`
+                        : "Waiting for ESP32 readings"}
                     </strong>
-                    <div className="muted" style={{ fontSize: "0.82rem", marginTop: "0.15rem" }}>
+                    <div className="muted" style={{ fontSize: "0.8rem", marginTop: "0.1rem" }}>
                       {deviceStatus?.connection_status === "OFFLINE"
-                        ? deviceStatus.last_error ||
-                          `Cannot reach ${deviceStatus.esp32_url}/data.`
+                        ? deviceStatus.last_error || `${deviceStatus.esp32_url}/data unreachable.`
                         : deviceStatus?.polling_enabled
                           ? `Polling ${deviceStatus.esp32_url}/data every ${deviceStatus.poll_interval_seconds}s.`
-                          : "Background polling is paused. Enable it in Process Records & Config."}
+                          : "Polling paused. Enable it in Operations."}
                     </div>
                   </div>
                   <div className="banner-actions">
@@ -290,7 +289,7 @@ export default function App() {
                         className="btn"
                         onClick={() => setActiveTab("operations")}
                       >
-                        Configure ESP32 →
+                        Configure ESP32
                       </button>
                     )}
                     <button
@@ -298,7 +297,7 @@ export default function App() {
                       className="btn btn-primary"
                       onClick={() => setMode("simulated")}
                     >
-                      View SIMULATED Demo →
+                      View Demo
                     </button>
                   </div>
                 </section>
@@ -307,8 +306,7 @@ export default function App() {
                   <section className="alert-item section-block">
                     <div>
                       <strong>
-                        {activeAlerts.length} Active Alert{activeAlerts.length > 1 ? "s" : ""} (
-                        {mode.toUpperCase()}):
+                        {activeAlerts.length} active alert{activeAlerts.length > 1 ? "s" : ""}:
                       </strong>{" "}
                       {activeAlerts.map((a) => a.alert_type).join(", ")}
                     </div>
@@ -317,7 +315,7 @@ export default function App() {
                       className="btn"
                       onClick={() => setActiveTab("alerts")}
                     >
-                      Open Alerts →
+                      View Alerts
                     </button>
                   </section>
                 )

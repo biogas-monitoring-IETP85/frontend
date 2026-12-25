@@ -66,9 +66,9 @@ export default function HistoryCharts({
             </svg>
           </span>
           <div>
-            <h2>Historical Trends</h2>
-            <p className="muted" style={{ margin: "0.15rem 0 0", fontSize: "0.82rem" }}>
-              Hover over any curve to inspect values. Missing intervals appear as shaded gaps (no interpolation).
+            <h2>Sensor History</h2>
+            <p className="muted" style={{ margin: "0.1rem 0 0", fontSize: "0.78rem" }}>
+              Hover to inspect values. Shaded regions mark missing intervals.
             </p>
           </div>
         </div>
@@ -122,42 +122,31 @@ export default function HistoryCharts({
 
       <div className={detailed ? "charts-grid charts-grid-detailed" : "charts-grid"}>
         <TimeSeriesChart
-          title="Reactor Temperature (°C)"
+          title="Temperature (°C)"
           readings={readings}
           field="reactor_temp"
           color="#e11d48"
-          accentClass="chart-accent-rose"
           unit="°C"
           reportingIntervalS={reportingIntervalS}
-          height={detailed ? 225 : 205}
+          height={detailed ? 225 : 200}
         />
         <TimeSeriesChart
-          title={
-            useTrendPercent
-              ? "MQ-4 Methane-related Sensor Trend (%)"
-              : "MQ-4 Methane Relative Trend (mV)"
-          }
+          title={useTrendPercent ? "MQ-4 Methane Trend (%)" : "MQ-4 Methane Trend (mV)"}
           readings={readings}
           field={useTrendPercent ? "mq4_trend_percent" : "mq4_mv"}
           color="#059669"
-          accentClass="chart-accent-emerald"
           unit={useTrendPercent ? "%" : "mV"}
           reportingIntervalS={reportingIntervalS}
-          height={detailed ? 225 : 205}
+          height={detailed ? 225 : 200}
         />
         <TimeSeriesChart
-          title={
-            useTrendPercent
-              ? "MQ-135 Gas Sensor Trend (%)"
-              : "MQ-135 Relative Gas Trend (mV)"
-          }
+          title={useTrendPercent ? "MQ-135 Gas Trend (%)" : "MQ-135 Gas Trend (mV)"}
           readings={readings}
           field={useTrendPercent ? "mq135_trend_percent" : "mq135_mv"}
           color="#0284c7"
-          accentClass="chart-accent-sky"
           unit={useTrendPercent ? "%" : "mV"}
           reportingIntervalS={reportingIntervalS}
-          height={detailed ? 225 : 205}
+          height={detailed ? 225 : 200}
         />
       </div>
 

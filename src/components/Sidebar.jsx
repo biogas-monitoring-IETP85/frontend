@@ -27,8 +27,8 @@ const NAV_ITEMS = [
   },
   {
     id: "history",
-    adminLabel: "Charts & History",
-    viewerLabel: "Charts & History",
+    adminLabel: "History",
+    viewerLabel: "History",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <path d="M3 3v18h18" />
@@ -38,8 +38,8 @@ const NAV_ITEMS = [
   },
   {
     id: "operations",
-    adminLabel: "Process Records & Config",
-    viewerLabel: "Process Records",
+    adminLabel: "Operations",
+    viewerLabel: "Records",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <path d="M12 20h9" />
@@ -49,8 +49,8 @@ const NAV_ITEMS = [
   },
   {
     id: "reports",
-    adminLabel: "Reports & Backup",
-    viewerLabel: "Reports & CSV",
+    adminLabel: "Reports",
+    viewerLabel: "Reports",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -63,9 +63,9 @@ const NAV_ITEMS = [
 ];
 
 const MODE_OPTIONS = [
-  { value: "real", label: "REAL · ESP32 Live", desc: "Physical ESP32 digester on local Wi-Fi" },
-  { value: "simulated", label: "SIMULATED · Demo", desc: "Synthetic test scenarios only" },
-  { value: "replay", label: "REPLAY · Dataset", desc: "Recorded historical JSONL dataset" },
+  { value: "real", short: "REAL", desc: "Live ESP32 Wi-Fi data" },
+  { value: "simulated", short: "SIM", desc: "Simulated test data" },
+  { value: "replay", short: "REPLAY", desc: "Recorded dataset" },
 ];
 
 export default function Sidebar({
@@ -114,29 +114,29 @@ export default function Sidebar({
 
       <div className={`sidebar-body ${mobileOpen ? "sidebar-body-open" : ""}`}>
         {/* Mode Switcher */}
-        <div className={`mode-card mode-card-${mode}`}>
-          <div className="mode-card-label">
+        <div className="mode-switcher">
+          <div className="mode-switcher-head">
             <span>Data Source</span>
             <span className="mode-dot" />
           </div>
-          <select
-            id="source-select"
-            aria-label="Data Source Mode"
-            value={mode}
-            onChange={(e) => onModeChange(e.target.value)}
-          >
+          <div className="mode-segmented" role="group" aria-label="Data Source Mode">
             {MODE_OPTIONS.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
-              </option>
+              <button
+                key={m.value}
+                type="button"
+                className={`mode-seg-btn ${mode === m.value ? "mode-seg-btn-active" : ""}`}
+                onClick={() => onModeChange(m.value)}
+              >
+                {m.short}
+              </button>
             ))}
-          </select>
+          </div>
           <div className="mode-card-desc">{activeModeObj.desc}</div>
         </div>
 
         {/* Navigation */}
         <nav className="sidebar-nav" aria-label="Dashboard Sections">
-          <div className="nav-section-label">Navigation</div>
+          <div className="nav-section-label">Menu</div>
           {NAV_ITEMS.map((item) => {
             const isActive = activeTab === item.id;
             const label = isAdmin ? item.adminLabel : item.viewerLabel;
@@ -158,13 +158,10 @@ export default function Sidebar({
           })}
         </nav>
 
-        {/* Compact HSE Disclaimer */}
+        {/* Compact Safety Note */}
         <div className="sidebar-safety" role="note">
           <div className="safety-title">Monitoring Aid Only</div>
-          <p>
-            Does not certify gas safety, measure calibrated CH₄ % or H₂S ppm, or control digester
-            valves. Follow AASTU HSE rules.
-          </p>
+          <p>Uncalibrated gas trends. Follow lab safety rules.</p>
         </div>
       </div>
     </aside>

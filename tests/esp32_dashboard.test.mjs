@@ -122,18 +122,19 @@ test("KpiGrid displays real ESP32 temperature, normalized % trends, validity, an
   assert.match(html, /32\.50 °C/);
   assert.match(html, /Temperature Valid/);
   assert.match(html, /5-sample median/);
-  assert.match(html, /MQ-4 Methane-related Sensor Trend/);
+  assert.match(html, /MQ-4 Methane Trend/);
   assert.match(html, /45\.2%/);
-  assert.match(html, /not calibrated methane concentration/);
-  assert.match(html, /MQ-135 Gas Sensor Trend/);
+  assert.match(html, /not calibrated CH₄/);
+  assert.match(html, /MQ-135 Gas Trend/);
   assert.match(html, /60\.3%/);
-  assert.match(html, /not a calibrated gas\/H₂S concentration/);
+  assert.match(html, /not H₂S ppm/);
   assert.match(html, /ESP32 Online/);
   assert.match(html, /Poll interval: <strong>60s<\/strong>/);
-  assert.match(html, /Target: 30–35 °C/);
+  assert.match(html, /Target 30-35 °C/);
   assert.doesNotMatch(html, /All Sensors OK/);
   assert.doesNotMatch(html, /unsynchronized/);
   assert.doesNotMatch(html, /led-normal">NORMAL</);
+  assert.doesNotMatch(html, /—/);
 });
 
 test("KpiGrid handles invalid/null temperature and SENSOR_FAULT without fabricating readings", () => {
@@ -171,7 +172,7 @@ test("KpiGrid handles invalid/null temperature and SENSOR_FAULT without fabricat
   assert.match(html, /SENSOR FAULT/);
   assert.match(html, /Temperature Invalid \(Sensor Fault\)/);
   assert.match(html, /ESP32 Online/);
-  assert.match(html, /Temperature Sensor Fault/);
+  assert.match(html, /Sensor Fault/);
 });
 
 test("Topbar renders ESP32 Online, Offline, Connecting, Waiting, and Temperature Sensor Fault states", () => {
@@ -249,8 +250,8 @@ test("HistoryCharts preserves REAL (%) vs SIMULATED (mV) vs REPLAY modes and nul
   const realHtml = renderToStaticMarkup(
     React.createElement(HistoryCharts, { mode: "real", history: realHist, onApplyFilter: () => {}, onClearFilter: () => {} })
   );
-  assert.match(realHtml, /MQ-4 Methane-related Sensor Trend \(%\)/);
-  assert.match(realHtml, /MQ-135 Gas Sensor Trend \(%\)/);
+  assert.match(realHtml, /MQ-4 Methane Trend \(%\)/);
+  assert.match(realHtml, /MQ-135 Gas Trend \(%\)/);
   assert.match(realHtml, /45\.8 %/);
   assert.doesNotMatch(realHtml, /\bmV\b/);
 
@@ -298,7 +299,7 @@ test("OperatorForms restricts ESP32 device config and manual poll controls to Ad
   const adminHtml = renderToStaticMarkup(
     React.createElement(OperatorForms, { ...sharedProps, isAdmin: true })
   );
-  assert.match(adminHtml, /Physical ESP32 Device Configuration/);
+  assert.match(adminHtml, /ESP32 HTTP Poller/);
   assert.match(adminHtml, /Poll ESP32 Now/);
   assert.match(adminHtml, /Save Device Config/);
 
@@ -306,7 +307,7 @@ test("OperatorForms restricts ESP32 device config and manual poll controls to Ad
     React.createElement(OperatorForms, { ...sharedProps, isAdmin: false })
   );
   assert.match(viewerHtml, /Viewer Read-Only Access/);
-  assert.doesNotMatch(viewerHtml, /Physical ESP32 Device Configuration/);
+  assert.doesNotMatch(viewerHtml, /ESP32 HTTP Poller/);
   assert.doesNotMatch(viewerHtml, /Poll ESP32 Now/);
 });
 

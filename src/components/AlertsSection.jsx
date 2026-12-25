@@ -128,7 +128,7 @@ export default function AlertsSection({
                     {rejected.map((r) => (
                       <tr key={r.id}>
                         <td title={r.received_at}>{formatTime(r.received_at)}</td>
-                        <td>{r.device_id || "—"}</td>
+                        <td>{r.device_id || "-"}</td>
                         <td>
                           <code>{r.reason_code}</code>
                         </td>

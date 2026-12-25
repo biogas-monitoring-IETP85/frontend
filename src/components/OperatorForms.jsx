@@ -212,8 +212,8 @@ export default function OperatorForms({
           <h3>Process Records</h3>
           <span className="muted">
             {isAdmin
-              ? "Record manual gas-bag checks, daily logs, seeding, and feeding events"
-              : "Manual gas-bag checks, daily observations, seeding, and feeding events (read-only)"}
+              ? "Manual readings, daily logs, and feeding events"
+              : "Read-only manual checks and feeding history"}
           </span>
         </div>
         <div className="forms-grid">
@@ -236,7 +236,7 @@ export default function OperatorForms({
           <label>
             Entry Type
             <select value={manualType} onChange={(e) => setManualType(e.target.value)} required>
-              <option value="gas_bag_volume">Gas-Bag Volume (L) — MANUAL</option>
+              <option value="gas_bag_volume">Gas-Bag Volume (L)</option>
               <option value="manual_temp">Reference Thermometer (°C)</option>
               <option value="manual_ph">Manual pH Check (target 6.5–7.5)</option>
               <option value="daily_log">Daily Operator Observation</option>
@@ -406,9 +406,9 @@ export default function OperatorForms({
       {isAdmin && (
       <section className="section-block" aria-label="ESP32 Device Configuration">
         <div className="ops-section-header">
-          <h3>Physical ESP32 Device Configuration</h3>
+          <h3>ESP32 Device</h3>
           <span className="muted">
-            Configure local Wi-Fi ESP32 endpoint, polling cadence, and trigger immediate polls
+            Local Wi-Fi endpoint and 60s polling controls
           </span>
         </div>
         <article className="card">
@@ -537,9 +537,9 @@ export default function OperatorForms({
       {isAdmin && (
       <section className="section-block" aria-label="System Configuration">
         <div className="ops-section-header">
-          <h3>System Configuration</h3>
+          <h3>Alarm &amp; Process Settings</h3>
           <span className="muted">
-            Temperature alarm limits, digester stage duration, and retention parameters
+            Temperature limits and digester parameters
           </span>
         </div>
         <article className="card">

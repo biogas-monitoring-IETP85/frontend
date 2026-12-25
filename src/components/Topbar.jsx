@@ -2,47 +2,47 @@ import { formatTime } from "../utils/format";
 
 const ADMIN_TAB_TITLES = {
   overview: {
-    title: "Digester Overview",
-    subtitle: "Real-time slurry temperature, relative gas trends, and system health",
+    title: "Overview",
+    subtitle: "Live temperature, gas trends, and ESP32 status",
   },
   alerts: {
-    title: "Alerts & Diagnostics",
-    subtitle: "Mode-scoped alarm lifecycle, rejected payload logs, and rule thresholds",
+    title: "Alerts",
+    subtitle: "Active faults and rejected payloads",
   },
   history: {
-    title: "Charts & History",
-    subtitle: "Gap-preserving time series across selected UTC date ranges",
+    title: "History",
+    subtitle: "Sensor trends and missing intervals",
   },
   operations: {
-    title: "Process Records & System Configuration",
-    subtitle: "Manual observations, feeding events, and digester alarm/stage configuration",
+    title: "Operations",
+    subtitle: "ESP32 config, manual checks, and process settings",
   },
   reports: {
     title: "Reports & Backups",
-    subtitle: "Daily/weekly summaries, test-run comparisons, CSV export, and SQLite recovery",
+    subtitle: "Summaries, CSV export, and SQLite recovery",
   },
 };
 
 const VIEWER_TAB_TITLES = {
   overview: {
-    title: "Digester Overview",
-    subtitle: "Real-time slurry temperature, relative gas trends, and system health",
+    title: "Overview",
+    subtitle: "Live temperature, gas trends, and ESP32 status",
   },
   alerts: {
     title: "Alerts",
-    subtitle: "Mode-scoped alarm lifecycle and alert rule thresholds",
+    subtitle: "Active faults and alert rules",
   },
   history: {
-    title: "Charts & History",
-    subtitle: "Gap-preserving time series across selected UTC date ranges",
+    title: "History",
+    subtitle: "Sensor trends and missing intervals",
   },
   operations: {
-    title: "Process Records",
-    subtitle: "Read-only manual gas-bag readings, daily observations, and feeding/seeding events",
+    title: "Records",
+    subtitle: "Read-only manual checks and feeding logs",
   },
   reports: {
-    title: "Reports & CSV",
-    subtitle: "Daily/weekly summaries, test-run comparisons, and CSV export",
+    title: "Reports",
+    subtitle: "Summaries and CSV export",
   },
 };
 
