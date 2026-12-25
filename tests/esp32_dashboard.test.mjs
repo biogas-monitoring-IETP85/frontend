@@ -1,0 +1,353 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import esbuild from "esbuild";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const FRONTEND_ROOT = path.resolve(__dirname, "..");
+const TEST_BUNDLE_DIR = path.join(FRONTEND_ROOT, "node_modules", ".biogas-test-bundles");
+fs.mkdirSync(TEST_BUNDLE_DIR, { recursive: true });
+
+// Provide minimal browser globals for api.js & components during SSR/unit tests
+const storageMap = new Map();
+globalThis.window = {
+  sessionStorage: {
+    getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
+    setItem: (k, v) => storageMap.set(k, String(v)),
+    removeItem: (k) => storageMap.delete(k),
+  },
+  confirm: () => true,
+};
+
+function loadFrontendModule(relPath) {
+  const entry = path.join(FRONTEND_ROOT, relPath);
+  const safeName = relPath.replace(/[^a-zA-Z0-9]/g, "_") + ".mjs";
+  const outFile = path.join(TEST_BUNDLE_DIR, safeName);
+  esbuild.buildSync({
+    entryPoints: [entry],
+    outfile: outFile,
+    bundle: true,
+    platform: "node",
+    format: "esm",
+    packages: "external",
+    jsx: "automatic",
+    define: {
+      "import.meta.env.PROD": "false",
+      "import.meta.env.VITE_API_BASE_URL": '""',
+      "import.meta.env.VITE_API_TIMEOUT_MS": '"5000"',
+    },
+  });
+  return import(pathToFileURL(outFile).href);
+}
+
+test.after(() => {
+  fs.rmSync(TEST_BUNDLE_DIR, { recursive: true, force: true });
+});
+
+const [
+  apiMod,
+  { default: KpiGrid },
+  { default: Topbar },
+  { default: HistoryCharts },
+  { default: OperatorForms },
+  { default: LoginPage },
+  { default: RegisterPage },
+] = await Promise.all([
+  loadFrontendModule("src/api.js"),
+  loadFrontendModule("src/components/KpiGrid.jsx"),
+  loadFrontendModule("src/components/Topbar.jsx"),
+  loadFrontendModule("src/components/HistoryCharts.jsx"),
+  loadFrontendModule("src/components/OperatorForms.jsx"),
+  loadFrontendModule("src/components/LoginPage.jsx"),
+  loadFrontendModule("src/components/RegisterPage.jsx"),
+]);
+
+function makeRealDashboardData(overrides = {}) {
+  return {
+    data_source: "real",
+    device_id: "DIG-01",
+    has_messages: true,
+    offline: false,
+    last_message_age_s: 12,
+    led_state: "NORMAL",
+    gas_warming_up: false,
+    decoded_status: [],
+    latest_reading: {
+      device_id: "DIG-01",
+      seq: 7,
+      effective_ts: "2026-12-25T10:00:00Z",
+      ts_source: "unsynchronized",
+      reactor_temp: 32.5,
+      temperature_valid: true,
+      mq4_trend_percent: 45.2,
+      mq135_trend_percent: 60.3,
+      mq4_mv: null,
+      mq135_mv: null,
+      samples: 5,
+    },
+    temp_trend_6h: { available: false, reason: "Needs 6 hours of data" },
+    temp_rate_of_change_1h: { available: false, reason: "Needs 1 hour of data" },
+    retention_countdown: { available: false },
+    days_since_feeding: { available: false },
+    daily_gas_estimate: { available: false, missing_parameters: [] },
+    manual_gas_bag: null,
+    config: { dashboard_refresh_s: 5 },
+    ...overrides,
+  };
+}
+
+test("KpiGrid displays real ESP32 temperature, normalized % trends, validity, and 5-sample median", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(KpiGrid, {
+      data: makeRealDashboardData(),
+      deviceStatus: {
+        device_id: "DIG-01",
+        status: "ONLINE",
+        connection_status: "ONLINE",
+        connected: true,
+        polling_enabled: true,
+        poll_interval_seconds: 60,
+        last_successful_poll: "2026-12-25T10:00:00Z",
+        last_error: null,
+      },
+      mode: "real",
+      isAdmin: true,
+    })
+  );
+
+  assert.match(html, /32\.50 °C/);
+  assert.match(html, /Temperature Valid/);
+  assert.match(html, /5-sample median/);
+  assert.match(html, /MQ-4 Methane-related Sensor Trend/);
+  assert.match(html, /45\.2%/);
+  assert.match(html, /not calibrated methane concentration/);
+  assert.match(html, /MQ-135 Gas Sensor Trend/);
+  assert.match(html, /60\.3%/);
+  assert.match(html, /not a calibrated gas\/H₂S concentration/);
+  assert.match(html, /ESP32 Online/);
+  assert.match(html, /Poll interval: <strong>60s<\/strong>/);
+});
+
+test("KpiGrid handles invalid/null temperature and SENSOR_FAULT without fabricating readings", () => {
+  const badData = makeRealDashboardData({
+    led_state: "ERROR",
+    latest_reading: {
+      device_id: "DIG-01",
+      seq: 8,
+      effective_ts: "2026-12-25T10:01:00Z",
+      ts_source: "unsynchronized",
+      reactor_temp: null,
+      temperature_valid: false,
+      mq4_trend_percent: 44.0,
+      mq135_trend_percent: 59.0,
+      samples: 5,
+    },
+  });
+
+  const html = renderToStaticMarkup(
+    React.createElement(KpiGrid, {
+      data: badData,
+      deviceStatus: {
+        device_id: "DIG-01",
+        status: "SENSOR_FAULT",
+        connection_status: "ONLINE",
+        connected: true,
+        sensor_fault: true,
+        polling_enabled: true,
+        poll_interval_seconds: 60,
+      },
+      mode: "real",
+    })
+  );
+
+  assert.match(html, /SENSOR FAULT/);
+  assert.match(html, /Temperature Invalid \(Sensor Fault\)/);
+  assert.match(html, /ESP32 Online/);
+  assert.match(html, /Temperature Sensor Fault/);
+});
+
+test("Topbar renders ESP32 Online, Offline, Connecting, Waiting, and Temperature Sensor Fault states", () => {
+  const baseProps = {
+    activeTab: "overview",
+    mode: "real",
+    currentData: makeRealDashboardData(),
+    countdown: 5,
+    onRefresh: () => {},
+    user: { full_name: "Lab Admin", email: "admin@aastu.edu.et", role: "admin" },
+    onLogout: () => {},
+    isAdmin: true,
+  };
+
+  const onlineHtml = renderToStaticMarkup(
+    React.createElement(Topbar, {
+      ...baseProps,
+      deviceStatus: { status: "ONLINE", connection_status: "ONLINE", connected: true, poll_interval_seconds: 60 },
+    })
+  );
+  assert.match(onlineHtml, /ESP32 Online/);
+  assert.match(onlineHtml, /REAL MODE/);
+
+  const offlineHtml = renderToStaticMarkup(
+    React.createElement(Topbar, {
+      ...baseProps,
+      deviceStatus: {
+        status: "OFFLINE",
+        connection_status: "OFFLINE",
+        connected: false,
+        last_error: "Connection refused",
+        poll_interval_seconds: 60,
+      },
+    })
+  );
+  assert.match(offlineHtml, /ESP32 Offline/);
+  assert.match(offlineHtml, /Connection refused/);
+
+  const connectingHtml = renderToStaticMarkup(
+    React.createElement(Topbar, {
+      ...baseProps,
+      deviceStatus: { status: "CONNECTING", connection_status: "WAITING_FOR_FIRST_READING", connected: false },
+    })
+  );
+  assert.match(connectingHtml, /Connecting/);
+
+  const waitingHtml = renderToStaticMarkup(
+    React.createElement(Topbar, {
+      ...baseProps,
+      deviceStatus: { status: "WAITING_FOR_FIRST_READING", connection_status: "WAITING_FOR_FIRST_READING", connected: false },
+    })
+  );
+  assert.match(waitingHtml, /Waiting for first reading/);
+
+  const faultHtml = renderToStaticMarkup(
+    React.createElement(Topbar, {
+      ...baseProps,
+      deviceStatus: { status: "SENSOR_FAULT", connection_status: "ONLINE", connected: true, sensor_fault: true },
+    })
+  );
+  assert.match(faultHtml, /ESP32 Online/);
+  assert.match(faultHtml, /Temperature Sensor Fault/);
+});
+
+test("HistoryCharts preserves REAL (%) vs SIMULATED (mV) vs REPLAY modes and null temperatures", () => {
+  const realHist = {
+    reporting_interval_s: 60,
+    gaps: [],
+    readings: [
+      { effective_ts: "2026-12-25T10:00:00Z", reactor_temp: 32.5, mq4_trend_percent: 45.2, mq135_trend_percent: 60.3 },
+      { effective_ts: "2026-12-25T10:01:00Z", reactor_temp: null, mq4_trend_percent: 45.8, mq135_trend_percent: 60.9 },
+    ],
+  };
+  const realHtml = renderToStaticMarkup(
+    React.createElement(HistoryCharts, { mode: "real", history: realHist, onApplyFilter: () => {}, onClearFilter: () => {} })
+  );
+  assert.match(realHtml, /MQ-4 Methane-related Sensor Trend \(%\)/);
+  assert.match(realHtml, /MQ-135 Gas Sensor Trend \(%\)/);
+  assert.match(realHtml, /45\.8 %/);
+  assert.doesNotMatch(realHtml, /\bmV\b/);
+
+  const simHist = {
+    reporting_interval_s: 300,
+    gaps: [],
+    readings: [{ effective_ts: "2026-12-25T10:00:00Z", reactor_temp: 33.1, mq4_mv: 1420.0, mq135_mv: 880.0 }],
+  };
+  const simHtml = renderToStaticMarkup(
+    React.createElement(HistoryCharts, { mode: "simulated", history: simHist, onApplyFilter: () => {}, onClearFilter: () => {} })
+  );
+  assert.match(simHtml, /1420\.0 mV/);
+
+  const replayTopbar = renderToStaticMarkup(
+    React.createElement(Topbar, {
+      activeTab: "history",
+      mode: "replay",
+      currentData: makeRealDashboardData({ data_source: "replay" }),
+      deviceStatus: null,
+      countdown: 5,
+      onRefresh: () => {},
+      user: { full_name: "Viewer", email: "v@aastu.edu.et", role: "viewer" },
+      onLogout: () => {},
+      isAdmin: false,
+    })
+  );
+  assert.match(replayTopbar, /REPLAY MODE/);
+});
+
+test("OperatorForms restricts ESP32 device config and manual poll controls to Admin only", () => {
+  const sharedProps = {
+    config: {},
+    deviceStatus: {
+      device_id: "DIG-01",
+      status: "ONLINE",
+      data_endpoint: "http://192.168.1.105/data",
+      last_successful_poll: "2026-12-25T10:00:00Z",
+      last_error: null,
+    },
+    manualReadings: [],
+    feedEvents: [],
+    onSaved: () => {},
+  };
+
+  const adminHtml = renderToStaticMarkup(
+    React.createElement(OperatorForms, { ...sharedProps, isAdmin: true })
+  );
+  assert.match(adminHtml, /Physical ESP32 Device Configuration/);
+  assert.match(adminHtml, /Poll ESP32 Now/);
+  assert.match(adminHtml, /Save Device Config/);
+
+  const viewerHtml = renderToStaticMarkup(
+    React.createElement(OperatorForms, { ...sharedProps, isAdmin: false })
+  );
+  assert.match(viewerHtml, /Viewer Read-Only Access/);
+  assert.doesNotMatch(viewerHtml, /Physical ESP32 Device Configuration/);
+  assert.doesNotMatch(viewerHtml, /Poll ESP32 Now/);
+});
+
+test("Auth pages render and api.js handles device endpoints, auth headers, and API errors", async () => {
+  const loginHtml = renderToStaticMarkup(
+    React.createElement(LoginPage, { notice: "", onSuccess: () => {}, onGoRegister: () => {} })
+  );
+  assert.match(loginHtml, /Biogas Digester Monitor/);
+  assert.match(loginHtml, /Register as Viewer/);
+
+  const regHtml = renderToStaticMarkup(
+    React.createElement(RegisterPage, { onRegistered: () => {}, onBackToLogin: () => {} })
+  );
+  assert.match(regHtml, /Viewer Registration/);
+
+  apiMod.setAuthToken("tok-abc-123");
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url, init });
+    if (url.endsWith("/api/v1/device/status")) {
+      return new Response(JSON.stringify({ status: "ONLINE", connected: true }), { status: 200 });
+    }
+    if (url.endsWith("/api/v1/device/poll")) {
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }
+    if (url.endsWith("/api/v1/device/config")) {
+      return new Response(JSON.stringify({ detail: "Admin privileges required." }), { status: 403 });
+    }
+    throw new TypeError("network down");
+  };
+
+  const st = await apiMod.getDeviceStatus();
+  assert.equal(st.status, "ONLINE");
+  assert.equal(calls[0].init.headers.Authorization, "Bearer tok-abc-123");
+
+  const pollRes = await apiMod.triggerDevicePoll();
+  assert.equal(pollRes.ok, true);
+  assert.equal(calls[1].init.method, "POST");
+
+  await assert.rejects(
+    () => apiMod.updateDeviceConfig({ esp32_url: "http://192.168.1.105" }),
+    (err) => err.status === 403 && /Admin privileges required/.test(err.message)
+  );
+
+  await assert.rejects(
+    () => apiMod.apiJson("/api/v1/health"),
+    (err) => err.kind === "network"
+  );
+});

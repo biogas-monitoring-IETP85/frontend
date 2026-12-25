@@ -1,6 +1,6 @@
 import { PARAM_LABELS, formatAge, formatTime } from "../utils/format";
 
-export default function KpiGrid({ data, onNavigate, isAdmin = false }) {
+export default function KpiGrid({ data, deviceStatus, mode = "real", onNavigate, isAdmin = false }) {
   const latest = data?.latest_reading || null;
   const trend6h = data?.temp_trend_6h;
   const roc1h = data?.temp_rate_of_change_1h;
@@ -31,17 +31,48 @@ export default function KpiGrid({ data, onNavigate, isAdmin = false }) {
   const ledState = data?.led_state || "WARNING";
   const ledClass = `led-badge led-${String(ledState).toLowerCase()}`;
 
-  let linkText = "Awaiting Device";
-  if (data?.has_messages) {
+  const isRealMode = mode === "real";
+  const hasTemp = latest?.reactor_temp !== null && latest?.reactor_temp !== undefined;
+  const tempValidFlag =
+    latest?.temperature_valid === true
+      ? true
+      : latest?.temperature_valid === false
+        ? false
+        : hasTemp;
+  const tempFault = Boolean(
+    (latest && !tempValidFlag) || (isRealMode && deviceStatus?.sensor_fault)
+  );
+  const sampleCount = latest?.samples ?? null;
+
+  const hasMq4Pct = latest?.mq4_trend_percent !== null && latest?.mq4_trend_percent !== undefined;
+  const hasMq4Mv = latest?.mq4_mv !== null && latest?.mq4_mv !== undefined;
+  const hasMq135Pct =
+    latest?.mq135_trend_percent !== null && latest?.mq135_trend_percent !== undefined;
+  const hasMq135Mv = latest?.mq135_mv !== null && latest?.mq135_mv !== undefined;
+
+  let linkText = "Waiting for first reading";
+  if (isRealMode && deviceStatus) {
+    const conn = deviceStatus.connection_status || deviceStatus.status;
+    if (conn === "ONLINE" || deviceStatus.connected) {
+      linkText = deviceStatus.last_successful_poll
+        ? `ESP32 Online (${formatTime(deviceStatus.last_successful_poll)})`
+        : "ESP32 Online";
+    } else if (conn === "OFFLINE") {
+      linkText = deviceStatus.last_successful_poll
+        ? `ESP32 Offline (last OK ${formatTime(deviceStatus.last_successful_poll)})`
+        : "ESP32 Offline";
+    } else if (deviceStatus.status === "CONNECTING") {
+      linkText = "Connecting";
+    } else {
+      linkText = "Waiting for first reading";
+    }
+  } else if (data?.has_messages) {
     linkText = data.offline
       ? `OFFLINE (${formatAge(data.last_message_age_s)})`
       : `ONLINE (${formatAge(data.last_message_age_s)})`;
   }
 
   const missingEst = (est?.missing_parameters || []).map((k) => PARAM_LABELS[k] || k);
-  const hasTemp = latest?.reactor_temp !== null && latest?.reactor_temp !== undefined;
-  const hasMq4 = latest?.mq4_mv !== null && latest?.mq4_mv !== undefined;
-  const hasMq135 = latest?.mq135_mv !== null && latest?.mq135_mv !== undefined;
 
   return (
     <section className="kpi-grid" aria-label="Current Process Readings">
@@ -58,8 +89,22 @@ export default function KpiGrid({ data, onNavigate, isAdmin = false }) {
           </div>
           <span className="unit-tag">°C · DS18B20</span>
         </div>
-        <div className={`kpi-value ${!hasTemp ? "kpi-empty" : ""}`}>
-          {hasTemp ? `${Number(latest.reactor_temp).toFixed(2)} °C` : "NO DATA"}
+        <div className={`kpi-value ${!hasTemp || tempFault ? "kpi-empty" : ""}`}>
+          {tempFault
+            ? "SENSOR FAULT"
+            : hasTemp
+              ? `${Number(latest.reactor_temp).toFixed(2)} °C`
+              : "NO DATA"}
+        </div>
+        <div className="bits-list" style={{ marginTop: 0, marginBottom: "0.45rem" }}>
+          {latest && (
+            <span className={`bit-chip ${tempFault ? "bit-err" : "bit-ok"}`}>
+              {tempFault ? "Temperature Invalid (Sensor Fault)" : "Temperature Valid"}
+            </span>
+          )}
+          {sampleCount !== null && (
+            <span className="bit-chip">{sampleCount}-sample median</span>
+          )}
         </div>
         <div className="kpi-metrics-stack">
           <div className={`kpi-trend kpi-trend-${trendTone}`}>{trendText}</div>
@@ -67,7 +112,7 @@ export default function KpiGrid({ data, onNavigate, isAdmin = false }) {
         </div>
       </article>
 
-      {/* 2. MQ-4 Methane Relative Trend */}
+      {/* 2. MQ-4 Methane-related Sensor Trend */}
       <article className="card kpi-card card-accent-emerald">
         <div className="kpi-top">
           <div className="kpi-title-group">
@@ -76,26 +121,37 @@ export default function KpiGrid({ data, onNavigate, isAdmin = false }) {
                 <path d="M12 2c2.5 3.5 5 6.5 5 10a5 5 0 1 1-10 0c0-3.5 2.5-6.5 5-10Z" />
               </svg>
             </span>
-            <h2>MQ-4 Signal</h2>
+            <h2>MQ-4 Methane-related Sensor Trend</h2>
           </div>
-          <span className="badge badge-rel">RELATIVE TREND</span>
+          <span className="badge badge-rel">
+            {hasMq4Pct || isRealMode ? "NORMALIZED %" : "RELATIVE TREND"}
+          </span>
         </div>
-        <div className={`kpi-value ${!hasMq4 && !data?.gas_warming_up ? "kpi-empty" : ""}`}>
+        <div
+          className={`kpi-value ${
+            !hasMq4Pct && !hasMq4Mv && !data?.gas_warming_up ? "kpi-empty" : ""
+          }`}
+        >
           {data?.gas_warming_up
             ? "WARMING UP"
-            : hasMq4
-              ? `${Number(latest.mq4_mv).toFixed(1)} mV`
-              : "NO DATA"}
+            : hasMq4Pct
+              ? `${Number(latest.mq4_trend_percent).toFixed(1)}%`
+              : !isRealMode && hasMq4Mv
+                ? `${Number(latest.mq4_mv).toFixed(1)} mV`
+                : "NO DATA"}
         </div>
-        <div className="kpi-sub">Methane-related trend (relative mV, not % CH₄)</div>
-        {data?.gas_warming_up && (
-          <div className="kpi-sub">
-            <span className="badge badge-warn">Sensor warming up</span>
-          </div>
-        )}
+        <div className="kpi-sub">
+          {hasMq4Pct || isRealMode
+            ? "Normalized sensor trend (%) — not calibrated methane concentration"
+            : "Methane-related trend (relative mV, not % CH₄)"}
+        </div>
+        <div className="bits-list">
+          {sampleCount !== null && <span className="bit-chip">{sampleCount}-sample median</span>}
+          {data?.gas_warming_up && <span className="badge badge-warn">Sensor warming up</span>}
+        </div>
       </article>
 
-      {/* 3. MQ-135 H2S-Related Relative Trend */}
+      {/* 3. MQ-135 Gas Sensor Trend */}
       <article className="card kpi-card card-accent-sky">
         <div className="kpi-top">
           <div className="kpi-title-group">
@@ -104,23 +160,34 @@ export default function KpiGrid({ data, onNavigate, isAdmin = false }) {
                 <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" />
               </svg>
             </span>
-            <h2>MQ-135 (Post-Scrubber)</h2>
+            <h2>MQ-135 Gas Sensor Trend</h2>
           </div>
-          <span className="badge badge-rel">RELATIVE TREND</span>
+          <span className="badge badge-rel">
+            {hasMq135Pct || isRealMode ? "NORMALIZED %" : "RELATIVE TREND"}
+          </span>
         </div>
-        <div className={`kpi-value ${!hasMq135 && !data?.gas_warming_up ? "kpi-empty" : ""}`}>
+        <div
+          className={`kpi-value ${
+            !hasMq135Pct && !hasMq135Mv && !data?.gas_warming_up ? "kpi-empty" : ""
+          }`}
+        >
           {data?.gas_warming_up
             ? "WARMING UP"
-            : hasMq135
-              ? `${Number(latest.mq135_mv).toFixed(1)} mV`
-              : "NO DATA"}
+            : hasMq135Pct
+              ? `${Number(latest.mq135_trend_percent).toFixed(1)}%`
+              : !isRealMode && hasMq135Mv
+                ? `${Number(latest.mq135_mv).toFixed(1)} mV`
+                : "NO DATA"}
         </div>
-        <div className="kpi-sub">H₂S-related trend (relative mV, not ppm)</div>
-        {data?.gas_warming_up && (
-          <div className="kpi-sub">
-            <span className="badge badge-warn">Sensor warming up</span>
-          </div>
-        )}
+        <div className="kpi-sub">
+          {hasMq135Pct || isRealMode
+            ? "Normalized gas sensor trend (%) — not a calibrated gas/H₂S concentration"
+            : "Relative gas sensor trend (mV, not a calibrated gas/H₂S concentration)"}
+        </div>
+        <div className="bits-list">
+          {sampleCount !== null && <span className="bit-chip">{sampleCount}-sample median</span>}
+          {data?.gas_warming_up && <span className="badge badge-warn">Sensor warming up</span>}
+        </div>
       </article>
 
       {/* 4. Device Health & LED State */}
@@ -137,16 +204,24 @@ export default function KpiGrid({ data, onNavigate, isAdmin = false }) {
           </div>
           <span className={ledClass}>{ledState}</span>
         </div>
-        <div className={`kpi-value-sm ${!data?.has_messages ? "kpi-empty" : ""}`}>
+        <div className={`kpi-value-sm ${!data?.has_messages && !deviceStatus?.connected ? "kpi-empty" : ""}`}>
           {linkText}
         </div>
         <div className="kpi-sub" title={latest ? `UTC: ${latest.effective_ts}` : ""}>
-          Device: <strong>{data?.device_id || "DIG-01"}</strong> ·{" "}
+          Device: <strong>{data?.device_id || deviceStatus?.device_id || "DIG-01"}</strong> ·{" "}
           {latest
             ? `${formatTime(latest.effective_ts)} (${latest.ts_source})`
             : "Waiting for first reading"}
         </div>
+        {isRealMode && deviceStatus && (
+          <div className="kpi-sub">
+            Poll interval: <strong>{deviceStatus.poll_interval_seconds}s</strong>
+            {deviceStatus.polling_enabled ? " (auto)" : " (paused)"}
+            {deviceStatus.last_error ? ` · Error: ${deviceStatus.last_error}` : ""}
+          </div>
+        )}
         <div className="bits-list">
+          {tempFault && <span className="bit-chip bit-err">Temperature Sensor Fault</span>}
           {data?.decoded_status?.length > 0 ? (
             data.decoded_status.map((b) => (
               <span key={b.bit} className="bit-chip" title={b.description}>

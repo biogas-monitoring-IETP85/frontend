@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { API_CONFIG_ERROR, apiJson, getAuthToken, setAuthToken } from "./api";
+import { API_CONFIG_ERROR, apiJson, getAuthToken, getDeviceStatus, setAuthToken } from "./api";
 import AlertsSection from "./components/AlertsSection";
 import HistoryCharts from "./components/HistoryCharts";
 import KpiGrid from "./components/KpiGrid";
@@ -27,6 +27,7 @@ export default function App() {
   const [backendError, setBackendError] = useState(API_CONFIG_ERROR);
 
   const [currentData, setCurrentData] = useState(null);
+  const [deviceStatus, setDeviceStatus] = useState(null);
   const [alerts, setAlerts] = useState([]);
   const [history, setHistory] = useState(null);
   const [manualReadings, setManualReadings] = useState([]);
@@ -44,6 +45,7 @@ export default function App() {
     }
     setUser(null);
     setCurrentData(null);
+    setDeviceStatus(null);
     setAlerts([]);
     setHistory(null);
     setManualReadings([]);
@@ -104,8 +106,9 @@ export default function App() {
 
     try {
       const reqOpts = { signal: controller.signal };
-      const [cur, al, hist, man, feeds] = await Promise.all([
+      const [cur, devStatus, al, hist, man, feeds] = await Promise.all([
         apiJson(`/api/v1/dashboard/current?data_source=${mode}`, reqOpts),
+        getDeviceStatus(reqOpts),
         apiJson(`/api/v1/alerts?data_source=${mode}&include_cleared=${includeCleared}`, reqOpts),
         apiJson(`/api/v1/readings/history?${histParams.toString()}`, reqOpts),
         apiJson("/api/v1/manual-readings", reqOpts),
@@ -117,6 +120,7 @@ export default function App() {
       setCountdown(nextRefresh);
       setBackendError("");
       setCurrentData(cur);
+      setDeviceStatus(devStatus);
       setAlerts(al.alerts || []);
       setHistory(hist);
       setManualReadings(man.manual_readings || []);
@@ -235,6 +239,7 @@ export default function App() {
           activeTab={activeTab}
           mode={mode}
           currentData={currentData}
+          deviceStatus={deviceStatus}
           countdown={countdown}
           onRefresh={refreshAll}
           user={user}
@@ -254,13 +259,32 @@ export default function App() {
 
           {activeTab === "overview" && (
             <>
+              {!backendError && mode === "real" && deviceStatus?.connection_status === "OFFLINE" && (
+                <section className="alert-item section-block" role="status">
+                  <div>
+                    <strong>ESP32 Offline ({deviceStatus.device_id}):</strong>{" "}
+                    {deviceStatus.last_error || "Backend cannot reach the configured ESP32 endpoint."}
+                  </div>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => setActiveTab("operations")}
+                    >
+                      Configure ESP32 →
+                    </button>
+                  )}
+                </section>
+              )}
+
               {!backendError && currentData && !currentData.has_messages && mode === "real" && (
                 <section className="welcome-banner section-block">
                   <div>
                     <strong>No physical ESP32 readings yet in REAL mode.</strong>
                     <div className="muted" style={{ fontSize: "0.84rem", marginTop: "0.15rem" }}>
-                      Connect your ESP32 to send live sensor data, or switch to SIMULATED mode to
-                      explore sample digester data right now.
+                      {deviceStatus?.polling_enabled
+                        ? `Backend is polling ${deviceStatus.esp32_url}/data every ${deviceStatus.poll_interval_seconds}s. Or switch to SIMULATED mode to explore sample data.`
+                        : "Enable ESP32 polling in Process Records & Config, or switch to SIMULATED mode to explore sample data."}
                     </div>
                   </div>
                   <button
@@ -292,9 +316,16 @@ export default function App() {
                 </section>
               )}
 
-              <KpiGrid data={currentData} onNavigate={setActiveTab} isAdmin={isAdmin} />
+              <KpiGrid
+                data={currentData}
+                deviceStatus={deviceStatus}
+                mode={mode}
+                onNavigate={setActiveTab}
+                isAdmin={isAdmin}
+              />
 
               <HistoryCharts
+                mode={mode}
                 history={history}
                 onApplyFilter={(start, end) => {
                   setFilterStart(start);
@@ -321,6 +352,7 @@ export default function App() {
 
           {activeTab === "history" && (
             <HistoryCharts
+              mode={mode}
               history={history}
               onApplyFilter={(start, end) => {
                 setFilterStart(start);
@@ -337,6 +369,7 @@ export default function App() {
           {activeTab === "operations" && (
             <OperatorForms
               config={currentData?.config}
+              deviceStatus={deviceStatus}
               manualReadings={manualReadings}
               feedEvents={feedEvents}
               onSaved={refreshAll}

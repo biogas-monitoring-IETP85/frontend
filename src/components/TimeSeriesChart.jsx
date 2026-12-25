@@ -106,7 +106,13 @@ export default function TimeSeriesChart({
       ctx.fillStyle = "#94a3b8";
       ctx.font = "600 13px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("Waiting for sensor readings...", width / 2, height / 2);
+      ctx.fillText(
+        points.length > 0
+          ? "No valid readings in range (sensor fault / null)"
+          : "Waiting for sensor readings...",
+        width / 2,
+        height / 2
+      );
       return;
     }
 

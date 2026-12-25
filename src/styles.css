@@ -781,6 +781,12 @@ body {
   color: #065f46;
 }
 
+.bit-err {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
 /* Alerts */
 .alerts-list {
   display: flex;
@@ -896,6 +902,12 @@ canvas {
   font-weight: 650;
   color: var(--text);
   gap: 0.28rem;
+}
+
+.stack-form label.inline-toggle {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .two-col {

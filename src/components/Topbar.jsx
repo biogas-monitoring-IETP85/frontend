@@ -1,3 +1,5 @@
+import { formatTime } from "../utils/format";
+
 const ADMIN_TAB_TITLES = {
   overview: {
     title: "Digester Overview",
@@ -50,10 +52,28 @@ const MODE_LABELS = {
   replay: "REPLAY MODE",
 };
 
+function resolveEsp32Badge(deviceStatus) {
+  if (!deviceStatus) {
+    return { label: "Waiting for first reading", cls: "led-warning" };
+  }
+  const conn = deviceStatus.connection_status || deviceStatus.status;
+  if (conn === "ONLINE" || deviceStatus.connected) {
+    return { label: "ESP32 Online", cls: "led-normal" };
+  }
+  if (conn === "OFFLINE") {
+    return { label: "ESP32 Offline", cls: "led-error" };
+  }
+  if (deviceStatus.status === "CONNECTING" || conn === "CONNECTING") {
+    return { label: "Connecting", cls: "led-warning" };
+  }
+  return { label: "Waiting for first reading", cls: "led-warning" };
+}
+
 export default function Topbar({
   activeTab,
   mode,
   currentData,
+  deviceStatus,
   countdown,
   onRefresh,
   user,
@@ -64,6 +84,23 @@ export default function Topbar({
   const info = titles[activeTab] || titles.overview;
   const ledState = currentData?.led_state || "WARNING";
   const ledClass = `led-badge led-${String(ledState).toLowerCase()}`;
+  const espBadge = resolveEsp32Badge(deviceStatus);
+  const hasTempFault = Boolean(
+    deviceStatus?.sensor_fault ||
+      (mode === "real" && currentData?.latest_reading?.temperature_valid === false)
+  );
+  const pollDetailTitle = [
+    deviceStatus?.esp32_url ? `ESP32: ${deviceStatus.esp32_url}` : "",
+    deviceStatus?.poll_interval_seconds
+      ? `Poll interval: ${deviceStatus.poll_interval_seconds}s`
+      : "",
+    deviceStatus?.last_successful_poll
+      ? `Last OK: ${formatTime(deviceStatus.last_successful_poll)}`
+      : "No successful poll yet",
+    deviceStatus?.last_error ? `Error: ${deviceStatus.last_error}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <header className="topbar">
@@ -78,7 +115,18 @@ export default function Topbar({
       </div>
 
       <div className="topbar-actions">
-        <span className={ledClass} title="Controller Status Priority">
+        <span
+          className={`led-badge ${espBadge.cls}`}
+          title={pollDetailTitle || "Physical ESP32 connection status"}
+        >
+          {espBadge.label}
+        </span>
+        {hasTempFault && (
+          <span className="led-badge led-error" title="DS18B20 temperature sensor returned invalid data">
+            Temperature Sensor Fault
+          </span>
+        )}
+        <span className={ledClass} title="System Alert / LED Priority">
           {ledState}
         </span>
         {user && (

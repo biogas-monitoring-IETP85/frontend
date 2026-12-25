@@ -10,7 +10,13 @@ const PRESETS = [
   { id: "7d", label: "7d", hours: 168 },
 ];
 
-export default function HistoryCharts({ history, onApplyFilter, onClearFilter, detailed = false }) {
+export default function HistoryCharts({
+  mode = "real",
+  history,
+  onApplyFilter,
+  onClearFilter,
+  detailed = false,
+}) {
   const [activePreset, setActivePreset] = useState("all");
   const [showCustom, setShowCustom] = useState(false);
   const [startInput, setStartInput] = useState("");
@@ -19,6 +25,11 @@ export default function HistoryCharts({ history, onApplyFilter, onClearFilter, d
   const readings = history?.readings || [];
   const gaps = history?.gaps || [];
   const reportingIntervalS = history?.reporting_interval_s || 300;
+  const hasTrendPercent = readings.some(
+    (r) => r.mq4_trend_percent !== null && r.mq4_trend_percent !== undefined
+  );
+  const hasMv = readings.some((r) => r.mq4_mv !== null && r.mq4_mv !== undefined);
+  const useTrendPercent = mode === "real" || hasTrendPercent || !hasMv;
 
   function selectPreset(preset) {
     setActivePreset(preset.id);
@@ -121,22 +132,30 @@ export default function HistoryCharts({ history, onApplyFilter, onClearFilter, d
           height={detailed ? 225 : 205}
         />
         <TimeSeriesChart
-          title="MQ-4 Methane Relative Trend (mV)"
+          title={
+            useTrendPercent
+              ? "MQ-4 Methane-related Sensor Trend (%)"
+              : "MQ-4 Methane Relative Trend (mV)"
+          }
           readings={readings}
-          field="mq4_mv"
+          field={useTrendPercent ? "mq4_trend_percent" : "mq4_mv"}
           color="#059669"
           accentClass="chart-accent-emerald"
-          unit="mV"
+          unit={useTrendPercent ? "%" : "mV"}
           reportingIntervalS={reportingIntervalS}
           height={detailed ? 225 : 205}
         />
         <TimeSeriesChart
-          title="MQ-135 H₂S-Related Relative Trend (mV)"
+          title={
+            useTrendPercent
+              ? "MQ-135 Gas Sensor Trend (%)"
+              : "MQ-135 Relative Gas Trend (mV)"
+          }
           readings={readings}
-          field="mq135_mv"
+          field={useTrendPercent ? "mq135_trend_percent" : "mq135_mv"}
           color="#0284c7"
           accentClass="chart-accent-sky"
-          unit="mV"
+          unit={useTrendPercent ? "%" : "mV"}
           reportingIntervalS={reportingIntervalS}
           height={detailed ? 225 : 205}
         />

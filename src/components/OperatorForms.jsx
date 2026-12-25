@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { apiJson } from "../api";
+import { apiJson, getDeviceConfig, triggerDevicePoll, updateDeviceConfig } from "../api";
 import { formatTime } from "../utils/format";
 
 export default function OperatorForms({
   config,
+  deviceStatus,
   manualReadings,
   feedEvents,
   onSaved,
@@ -34,6 +35,30 @@ export default function OperatorForms({
   const [cfgUpdatedBy, setCfgUpdatedBy] = useState("");
   const [cfgFeedback, setCfgFeedback] = useState({ text: "", isError: false });
   const [cfgDirty, setCfgDirty] = useState(false);
+
+  // Physical ESP32 device polling config state (Admin only)
+  const [espUrl, setEspUrl] = useState("");
+  const [espDeviceId, setEspDeviceId] = useState("DIG-01");
+  const [espIntervalS, setEspIntervalS] = useState("60");
+  const [espTimeoutS, setEspTimeoutS] = useState("5");
+  const [espPollEnabled, setEspPollEnabled] = useState(true);
+  const [espDirty, setEspDirty] = useState(false);
+  const [espSaving, setEspSaving] = useState(false);
+  const [espPollingNow, setEspPollingNow] = useState(false);
+  const [espFeedback, setEspFeedback] = useState({ text: "", isError: false });
+
+  useEffect(() => {
+    if (!isAdmin || espDirty) return;
+    getDeviceConfig()
+      .then((dc) => {
+        setEspUrl(dc.esp32_url || "");
+        setEspDeviceId(dc.device_id || "DIG-01");
+        setEspIntervalS(String(dc.poll_interval_seconds ?? 60));
+        setEspTimeoutS(String(dc.timeout_seconds ?? 5));
+        setEspPollEnabled(Boolean(dc.polling_enabled));
+      })
+      .catch(() => {});
+  }, [isAdmin, espDirty, deviceStatus]);
 
   useEffect(() => {
     if (!config || cfgDirty) return;
@@ -115,6 +140,56 @@ export default function OperatorForms({
       onSaved();
     } catch (err) {
       setCfgFeedback({ text: `Error: ${err.message}`, isError: true });
+    }
+  }
+
+  async function submitDeviceConfig(e) {
+    e.preventDefault();
+    setEspSaving(true);
+    setEspFeedback({ text: "", isError: false });
+    try {
+      await updateDeviceConfig({
+        esp32_url: espUrl.trim(),
+        device_id: espDeviceId.trim(),
+        poll_interval_seconds: Number(espIntervalS),
+        timeout_seconds: Number(espTimeoutS),
+        polling_enabled: espPollEnabled,
+      });
+      setEspDirty(false);
+      setEspFeedback({ text: "ESP32 device configuration saved.", isError: false });
+      onSaved();
+    } catch (err) {
+      setEspFeedback({ text: `Error: ${err.message}`, isError: true });
+    } finally {
+      setEspSaving(false);
+    }
+  }
+
+  async function handlePollNow() {
+    setEspPollingNow(true);
+    setEspFeedback({ text: "", isError: false });
+    try {
+      const res = await triggerDevicePoll();
+      if (res.ok) {
+        const tempTxt =
+          res.reading?.reactor_temp !== null && res.reading?.reactor_temp !== undefined
+            ? `${Number(res.reading.reactor_temp).toFixed(2)} °C`
+            : "Sensor Fault (null)";
+        setEspFeedback({
+          text: `Poll succeeded: ${tempTxt}, MQ-4 ${Number(res.reading?.mq4_trend_percent ?? 0).toFixed(1)}%, MQ-135 ${Number(res.reading?.mq135_trend_percent ?? 0).toFixed(1)}%`,
+          isError: false,
+        });
+      } else {
+        setEspFeedback({
+          text: `Poll failed: ${res.error || "ESP32 unreachable"}`,
+          isError: true,
+        });
+      }
+      onSaved();
+    } catch (err) {
+      setEspFeedback({ text: `Error: ${err.message}`, isError: true });
+    } finally {
+      setEspPollingNow(false);
     }
   }
 
@@ -327,7 +402,138 @@ export default function OperatorForms({
         </div>
       </section>
 
-      {/* Section B: System Configuration (Admin only) */}
+      {/* Section B: Physical ESP32 Device Configuration (Admin only) */}
+      {isAdmin && (
+      <section className="section-block" aria-label="ESP32 Device Configuration">
+        <div className="ops-section-header">
+          <h3>Physical ESP32 Device Configuration</h3>
+          <span className="muted">
+            Configure local Wi-Fi ESP32 endpoint, polling cadence, and trigger immediate polls
+          </span>
+        </div>
+        <article className="card card-accent-emerald">
+          <div className="card-header wrap-header">
+            <div className="kpi-title-group">
+              <span className="kpi-icon icon-emerald" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="4" y="4" width="16" height="16" rx="2" />
+                  <path d="M9 9h6v6H9z" />
+                </svg>
+              </span>
+              <h2>ESP32 HTTP Poller ({deviceStatus?.device_id || espDeviceId})</h2>
+            </div>
+            <div className="btn-row">
+              <span className="unit-tag">
+                Status: {deviceStatus?.status || "WAITING_FOR_FIRST_READING"}
+              </span>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handlePollNow}
+                disabled={espPollingNow}
+              >
+                {espPollingNow ? "Polling ESP32..." : "Poll ESP32 Now"}
+              </button>
+            </div>
+          </div>
+
+          <div className="kpi-sub" style={{ marginBottom: "0.75rem" }}>
+            Endpoint: <code>{deviceStatus?.data_endpoint || `${espUrl}/data`}</code> · Last OK:{" "}
+            <strong>
+              {deviceStatus?.last_successful_poll
+                ? formatTime(deviceStatus.last_successful_poll)
+                : "Never"}
+            </strong>
+            {deviceStatus?.last_error ? (
+              <span className="form-feedback-error"> · Last error: {deviceStatus.last_error}</span>
+            ) : null}
+          </div>
+
+          <form className="stack-form" onSubmit={submitDeviceConfig}>
+            <div className="two-col">
+              <label>
+                ESP32 IP / Base URL
+                <input
+                  type="url"
+                  required
+                  value={espUrl}
+                  onChange={(e) => {
+                    setEspDirty(true);
+                    setEspUrl(e.target.value);
+                  }}
+                  placeholder="http://192.168.1.105"
+                />
+              </label>
+              <label>
+                Device ID
+                <input
+                  type="text"
+                  required
+                  value={espDeviceId}
+                  onChange={(e) => {
+                    setEspDirty(true);
+                    setEspDeviceId(e.target.value);
+                  }}
+                  placeholder="DIG-01"
+                />
+              </label>
+            </div>
+            <div className="two-col">
+              <label>
+                Polling Interval (seconds)
+                <input
+                  type="number"
+                  min="5"
+                  max="86400"
+                  required
+                  value={espIntervalS}
+                  onChange={(e) => {
+                    setEspDirty(true);
+                    setEspIntervalS(e.target.value);
+                  }}
+                />
+              </label>
+              <label>
+                HTTP Timeout (seconds)
+                <input
+                  type="number"
+                  step="0.5"
+                  min="1"
+                  max="60"
+                  required
+                  value={espTimeoutS}
+                  onChange={(e) => {
+                    setEspDirty(true);
+                    setEspTimeoutS(e.target.value);
+                  }}
+                />
+              </label>
+            </div>
+            <label className="inline-toggle">
+              <input
+                type="checkbox"
+                checked={espPollEnabled}
+                onChange={(e) => {
+                  setEspDirty(true);
+                  setEspPollEnabled(e.target.checked);
+                }}
+              />
+              Enable automatic background ESP32 polling
+            </label>
+            <div className="btn-row">
+              <button type="submit" className="btn btn-primary" disabled={espSaving}>
+                {espSaving ? "Saving..." : "Save Device Config"}
+              </button>
+            </div>
+            <div className={`form-feedback ${espFeedback.isError ? "form-feedback-error" : ""}`}>
+              {espFeedback.text}
+            </div>
+          </form>
+        </article>
+      </section>
+      )}
+
+      {/* Section C: System Configuration (Admin only) */}
       {isAdmin && (
       <section className="section-block" aria-label="System Configuration">
         <div className="ops-section-header">
