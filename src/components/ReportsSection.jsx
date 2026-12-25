@@ -174,6 +174,26 @@ export default function ReportsSection({ mode, filterStart, filterEnd, isAdmin =
                   </strong>
                 </div>
                 <div className="report-stat">
+                  <span>MQ-4 Trend Min / Mean / Max</span>
+                  <strong>
+                    {report.data.gas_trend_stats?.mq4_trend_percent?.min ?? "—"} /{" "}
+                    {report.data.gas_trend_stats?.mq4_trend_percent?.mean ?? "—"} /{" "}
+                    {report.data.gas_trend_stats?.mq4_trend_percent?.max ?? "—"} %
+                  </strong>
+                </div>
+                <div className="report-stat">
+                  <span>MQ-135 Trend Min / Mean / Max</span>
+                  <strong>
+                    {report.data.gas_trend_stats?.mq135_trend_percent?.min ?? "—"} /{" "}
+                    {report.data.gas_trend_stats?.mq135_trend_percent?.mean ?? "—"} /{" "}
+                    {report.data.gas_trend_stats?.mq135_trend_percent?.max ?? "—"} %
+                  </strong>
+                </div>
+                <div className="report-stat">
+                  <span>Invalid Temp Readings</span>
+                  <strong>{report.data.temperature_stats?.invalid_samples ?? 0}</strong>
+                </div>
+                <div className="report-stat">
                   <span>Data Gaps</span>
                   <strong>{report.data.gap_count}</strong>
                 </div>

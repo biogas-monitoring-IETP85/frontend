@@ -12,10 +12,11 @@ React 19 + Vite 6 operator dashboard for the **Real-Time Biogas Quality Monitori
 
 ## Sensor Units & Disclaimers
 
-- **Reactor Temperature:** `°C` (DS18B20) with explicit validity state (`Temperature Valid` / `Temperature Sensor Fault`).
+- **Reactor Temperature:** `°C` (DS18B20, target band `30–35 °C`) with explicit validity state (`Temperature Valid` / `Temperature Sensor Fault`).
 - **MQ-4 Methane-related Sensor Trend:** Normalized trend `%` (not calibrated CH₄ concentration).
 - **MQ-135 Gas Sensor Trend:** Normalized trend `%` (not a calibrated gas or H₂S ppm measurement).
 - **Median Filter Window:** Displayed from the ESP32 `samples` field (e.g., `5-sample median`).
+- **Physical LED:** Local to the ESP32 (`30–35 °C` green/red) and not displayed as a remotely measured attribute in `REAL` mode.
 
 ## Device Connection Indicators & Admin Configuration
 

@@ -5,19 +5,19 @@ import { formatTime } from "../utils/format";
 const ALERT_RULES = [
   {
     name: "sensor_disconnected",
-    trigger: "Null sensor value with SENSOR_FAULT bit in 3 consecutive messages",
+    trigger: "DS18B20 temperature_valid=false or null temperature in 3 consecutive readings",
   },
   {
     name: "temp_out_of_range",
-    trigger: "3 consecutive readings outside configured Chemical Engineering limits",
+    trigger: "3 consecutive temperature readings outside configured limits (default 30–35 °C)",
   },
   {
     name: "controller_offline",
-    trigger: "No message received for more than 3 reporting intervals",
+    trigger: "ESP32 unreachable on GET /data or no reading received within offline threshold",
   },
   {
     name: "invalid_data",
-    trigger: "3 or more rejected messages from a device within 1 hour",
+    trigger: "3 or more malformed or invalid payloads within 1 hour",
   },
 ];
 

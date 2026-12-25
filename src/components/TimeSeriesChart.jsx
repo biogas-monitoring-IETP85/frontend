@@ -171,7 +171,8 @@ export default function TimeSeriesChart({
     ctx.setLineDash([]);
 
     // Highlight missing reporting intervals explicitly in translucent amber
-    const gapThresholdMs = Math.max((reportingIntervalS || 300) * 1500, 450000);
+    const baseIntervalS = reportingIntervalS || 300;
+    const gapThresholdMs = Math.max(baseIntervalS * 1500, (baseIntervalS + 30) * 1000);
     ctx.fillStyle = "rgba(245, 158, 11, 0.16)";
     for (let i = 1; i < points.length; i++) {
       if (points[i].t - points[i - 1].t > gapThresholdMs) {

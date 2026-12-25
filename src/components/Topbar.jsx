@@ -82,12 +82,13 @@ export default function Topbar({
 }) {
   const titles = isAdmin ? ADMIN_TAB_TITLES : VIEWER_TAB_TITLES;
   const info = titles[activeTab] || titles.overview;
-  const ledState = currentData?.led_state || "WARNING";
-  const ledClass = `led-badge led-${String(ledState).toLowerCase()}`;
+  const isRealMode = mode === "real";
+  const ledState = !isRealMode ? currentData?.led_state : null;
+  const ledClass = ledState ? `led-badge led-${String(ledState).toLowerCase()}` : "";
   const espBadge = resolveEsp32Badge(deviceStatus);
   const hasTempFault = Boolean(
     deviceStatus?.sensor_fault ||
-      (mode === "real" && currentData?.latest_reading?.temperature_valid === false)
+      (isRealMode && currentData?.latest_reading?.temperature_valid === false)
   );
   const pollDetailTitle = [
     deviceStatus?.esp32_url ? `ESP32: ${deviceStatus.esp32_url}` : "",
@@ -126,9 +127,11 @@ export default function Topbar({
             Temperature Sensor Fault
           </span>
         )}
-        <span className={ledClass} title="System Alert / LED Priority">
-          {ledState}
-        </span>
+        {ledState && (
+          <span className={ledClass} title="Simulated / Replay Status">
+            {ledState}
+          </span>
+        )}
         {user && (
           <div className="user-chip" title={user.email}>
             <span className="user-name">{user.full_name}</span>

@@ -130,6 +130,10 @@ test("KpiGrid displays real ESP32 temperature, normalized % trends, validity, an
   assert.match(html, /not a calibrated gas\/H₂S concentration/);
   assert.match(html, /ESP32 Online/);
   assert.match(html, /Poll interval: <strong>60s<\/strong>/);
+  assert.match(html, /Target: 30–35 °C/);
+  assert.doesNotMatch(html, /All Sensors OK/);
+  assert.doesNotMatch(html, /unsynchronized/);
+  assert.doesNotMatch(html, /led-normal">NORMAL</);
 });
 
 test("KpiGrid handles invalid/null temperature and SENSOR_FAULT without fabricating readings", () => {
@@ -190,6 +194,7 @@ test("Topbar renders ESP32 Online, Offline, Connecting, Waiting, and Temperature
   );
   assert.match(onlineHtml, /ESP32 Online/);
   assert.match(onlineHtml, /REAL MODE/);
+  assert.doesNotMatch(onlineHtml, /led-normal">NORMAL</);
 
   const offlineHtml = renderToStaticMarkup(
     React.createElement(Topbar, {

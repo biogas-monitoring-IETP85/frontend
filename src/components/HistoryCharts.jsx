@@ -24,7 +24,7 @@ export default function HistoryCharts({
 
   const readings = history?.readings || [];
   const gaps = history?.gaps || [];
-  const reportingIntervalS = history?.reporting_interval_s || 300;
+  const reportingIntervalS = history?.reporting_interval_s || (mode === "real" ? 60 : 300);
   const hasTrendPercent = readings.some(
     (r) => r.mq4_trend_percent !== null && r.mq4_trend_percent !== undefined
   );
