@@ -47,26 +47,26 @@ const VIEWER_TAB_TITLES = {
 };
 
 const MODE_LABELS = {
-  real: "REAL MODE",
-  simulated: "SIMULATED MODE",
-  replay: "REPLAY MODE",
+  real: "Real",
+  simulated: "Simulated",
+  replay: "Replay",
 };
 
-function resolveEsp32Badge(deviceStatus) {
+function resolveEsp32Status(deviceStatus) {
   if (!deviceStatus) {
-    return { label: "Waiting for first reading", cls: "led-warning" };
+    return { label: "Waiting for first reading", tone: "warn" };
   }
   const conn = deviceStatus.connection_status || deviceStatus.status;
   if (conn === "ONLINE" || deviceStatus.connected) {
-    return { label: "ESP32 Online", cls: "led-normal" };
+    return { label: "ESP32 Online", tone: "ok" };
   }
   if (conn === "OFFLINE") {
-    return { label: "ESP32 Offline", cls: "led-error" };
+    return { label: "ESP32 Offline", tone: "err" };
   }
   if (deviceStatus.status === "CONNECTING" || conn === "CONNECTING") {
-    return { label: "Connecting", cls: "led-warning" };
+    return { label: "Connecting", tone: "warn" };
   }
-  return { label: "Waiting for first reading", cls: "led-warning" };
+  return { label: "Waiting for first reading", tone: "warn" };
 }
 
 export default function Topbar({
@@ -84,8 +84,9 @@ export default function Topbar({
   const info = titles[activeTab] || titles.overview;
   const isRealMode = mode === "real";
   const ledState = !isRealMode ? currentData?.led_state : null;
-  const ledClass = ledState ? `led-badge led-${String(ledState).toLowerCase()}` : "";
-  const espBadge = resolveEsp32Badge(deviceStatus);
+  const ledTone =
+    ledState === "NORMAL" ? "ok" : ledState === "ERROR" ? "err" : "warn";
+  const espStatus = resolveEsp32Status(deviceStatus);
   const hasTempFault = Boolean(
     deviceStatus?.sensor_fault ||
       (isRealMode && currentData?.latest_reading?.temperature_valid === false)
@@ -108,8 +109,8 @@ export default function Topbar({
       <div className="topbar-left">
         <div className="topbar-title-row">
           <h1>{info.title}</h1>
-          <span className={`mode-pill-top mode-pill-${mode}`}>
-            {MODE_LABELS[mode] || "REAL MODE"}
+          <span className={`topbar-mode-tag topbar-mode-${mode}`}>
+            {MODE_LABELS[mode] || "Real"}
           </span>
         </div>
         <p className="topbar-sub">{info.subtitle}</p>
@@ -117,42 +118,54 @@ export default function Topbar({
 
       <div className="topbar-actions">
         <span
-          className={`led-badge ${espBadge.cls}`}
+          className={`status-inline status-${espStatus.tone}`}
           title={pollDetailTitle || "Physical ESP32 connection status"}
         >
-          {espBadge.label}
+          <span className="status-dot" />
+          {espStatus.label}
         </span>
         {hasTempFault && (
-          <span className="led-badge led-error" title="DS18B20 temperature sensor returned invalid data">
+          <span
+            className="status-inline status-err"
+            title="DS18B20 temperature sensor returned invalid data"
+          >
+            <span className="status-dot" />
             Temperature Sensor Fault
           </span>
         )}
         {ledState && (
-          <span className={ledClass} title="Simulated / Replay Status">
+          <span className={`status-inline status-${ledTone}`} title="Simulated / Replay status">
+            <span className="status-dot" />
             {ledState}
           </span>
         )}
+
+        <span className="topbar-sep" aria-hidden="true" />
+
+        <button
+          type="button"
+          className="btn btn-ghost topbar-sync-btn"
+          onClick={onRefresh}
+          title="Refresh data now"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <path d="M21 3v6h-6" />
+          </svg>
+          <span>{countdown}s</span>
+        </button>
+
         {user && (
-          <div className="user-chip" title={user.email}>
-            <span className="user-name">{user.full_name}</span>
-            <span className={`role-pill role-pill-${user.role}`}>
-              {String(user.role).toUpperCase()}
-            </span>
-          </div>
-        )}
-        <div className="refresh-group">
-          <span className="refresh-timer" title="Auto-refresh countdown">
-            <span className="pulse-dot" />
-            {countdown}s
-          </span>
-          <button type="button" className="btn btn-refresh" onClick={onRefresh}>
-            Refresh
-          </button>
-        </div>
-        {user && (
-          <button type="button" className="btn" onClick={onLogout}>
-            Logout
-          </button>
+          <>
+            <span className="topbar-sep" aria-hidden="true" />
+            <div className="topbar-user" title={user.email}>
+              <span className="user-name">{user.full_name}</span>
+              <span className="user-role-text">{user.role}</span>
+            </div>
+            <button type="button" className="btn btn-ghost" onClick={onLogout}>
+              Logout
+            </button>
+          </>
         )}
       </div>
     </header>

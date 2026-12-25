@@ -194,8 +194,8 @@ test("Topbar renders ESP32 Online, Offline, Connecting, Waiting, and Temperature
     })
   );
   assert.match(onlineHtml, /ESP32 Online/);
-  assert.match(onlineHtml, /REAL MODE/);
-  assert.doesNotMatch(onlineHtml, /led-normal">NORMAL</);
+  assert.match(onlineHtml, /topbar-mode-real">Real</);
+  assert.doesNotMatch(onlineHtml, /status-ok">NORMAL</);
 
   const offlineHtml = renderToStaticMarkup(
     React.createElement(Topbar, {
@@ -278,7 +278,7 @@ test("HistoryCharts preserves REAL (%) vs SIMULATED (mV) vs REPLAY modes and nul
       isAdmin: false,
     })
   );
-  assert.match(replayTopbar, /REPLAY MODE/);
+  assert.match(replayTopbar, /topbar-mode-replay">Replay</);
 });
 
 test("OperatorForms restricts ESP32 device config and manual poll controls to Admin only", () => {
