@@ -76,8 +76,6 @@ export default function Topbar({
   deviceStatus,
   countdown,
   onRefresh,
-  user,
-  onLogout,
   isAdmin = false,
 }) {
   const titles = isAdmin ? ADMIN_TAB_TITLES : VIEWER_TAB_TITLES;
@@ -154,19 +152,6 @@ export default function Topbar({
           </svg>
           <span>{countdown}s</span>
         </button>
-
-        {user && (
-          <>
-            <span className="topbar-sep" aria-hidden="true" />
-            <div className="topbar-user" title={user.email}>
-              <span className="user-name">{user.full_name}</span>
-              <span className="user-role-text">{user.role}</span>
-            </div>
-            <button type="button" className="btn btn-ghost" onClick={onLogout}>
-              Logout
-            </button>
-          </>
-        )}
       </div>
     </header>
   );

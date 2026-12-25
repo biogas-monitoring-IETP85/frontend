@@ -68,6 +68,14 @@ const MODE_OPTIONS = [
   { value: "replay", short: "REPLAY", desc: "Recorded dataset" },
 ];
 
+function getInitials(name) {
+  const parts = String(name || "U").trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  return String(parts[0] || "U").slice(0, 2).toUpperCase();
+}
+
 export default function Sidebar({
   activeTab,
   onSelectTab,
@@ -75,6 +83,8 @@ export default function Sidebar({
   mode,
   onModeChange,
   isAdmin = false,
+  user = null,
+  onLogout,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const activeModeObj = MODE_OPTIONS.find((m) => m.value === mode) || MODE_OPTIONS[0];
@@ -160,9 +170,36 @@ export default function Sidebar({
 
         {/* Compact Safety Note */}
         <div className="sidebar-safety" role="note">
-          <div className="safety-title">Monitoring Aid Only</div>
-          <p>Uncalibrated gas trends. Follow lab safety rules.</p>
+          Uncalibrated gas trends. Follow lab safety rules.
         </div>
+
+        {/* Bottom-Left User Profile */}
+        {user && (
+          <div className="sidebar-profile" title={user.email}>
+            <div className="profile-avatar" aria-hidden="true">
+              {getInitials(user.full_name)}
+            </div>
+            <div className="profile-info">
+              <div className="profile-name">{user.full_name}</div>
+              <div className="profile-role">{user.role}</div>
+            </div>
+            {onLogout && (
+              <button
+                type="button"
+                className="btn btn-ghost profile-logout-btn"
+                onClick={onLogout}
+                title="Logout"
+                aria-label="Logout"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </aside>
   );

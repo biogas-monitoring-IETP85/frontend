@@ -55,6 +55,7 @@ const [
   { default: HistoryCharts },
   { default: OperatorForms },
   { default: AlertsSection },
+  { default: Sidebar },
   { default: LoginPage },
   { default: RegisterPage },
 ] = await Promise.all([
@@ -64,6 +65,7 @@ const [
   loadFrontendModule("src/components/HistoryCharts.jsx"),
   loadFrontendModule("src/components/OperatorForms.jsx"),
   loadFrontendModule("src/components/AlertsSection.jsx"),
+  loadFrontendModule("src/components/Sidebar.jsx"),
   loadFrontendModule("src/components/LoginPage.jsx"),
   loadFrontendModule("src/components/RegisterPage.jsx"),
 ]);
@@ -349,6 +351,23 @@ test("Auth pages render and api.js handles device endpoints, auth headers, and A
   assert.match(alertsHtml, /The server could not connect to the ESP32 over Wi-Fi\./);
   assert.match(alertsHtml, /Request timed out after 5\.0s/);
   assert.doesNotMatch(alertsHtml, /\[ACTIVE\] controller_offline/);
+
+  const sidebarHtml = renderToStaticMarkup(
+    React.createElement(Sidebar, {
+      activeTab: "overview",
+      onSelectTab: () => {},
+      activeAlertCount: 1,
+      mode: "real",
+      onModeChange: () => {},
+      isAdmin: true,
+      user: { full_name: "abrom", email: "team85@gmail.com", role: "admin" },
+      onLogout: () => {},
+    })
+  );
+  assert.match(sidebarHtml, /sidebar-profile/);
+  assert.match(sidebarHtml, /abrom/);
+  assert.match(sidebarHtml, /admin/);
+  assert.match(sidebarHtml, /aria-label="Logout"/);
 
   apiMod.setAuthToken("tok-abc-123");
   const calls = [];

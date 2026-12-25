@@ -233,6 +233,8 @@ export default function App() {
         mode={mode}
         onModeChange={(nextMode) => setMode(nextMode)}
         isAdmin={isAdmin}
+        user={user}
+        onLogout={handleLogout}
       />
 
       <div className="main-area">
@@ -243,8 +245,6 @@ export default function App() {
           deviceStatus={deviceStatus}
           countdown={countdown}
           onRefresh={refreshAll}
-          user={user}
-          onLogout={handleLogout}
           isAdmin={isAdmin}
         />
 

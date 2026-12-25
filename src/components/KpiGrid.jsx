@@ -106,21 +106,20 @@ export default function KpiGrid({ data, deviceStatus, mode = "real", onNavigate,
             </div>
           </div>
           <div className="kpi-card-body">
-            <div className="bits-list">
-              {latest && (
+            {latest && (
+              <div className="bits-list">
                 <span className={`bit-chip ${tempFault ? "bit-err" : "bit-ok"}`}>
                   {tempFault ? "Temperature Invalid (Sensor Fault)" : "Temperature Valid"}
                 </span>
-              )}
-              {sampleCount !== null && <span className="bit-chip">{sampleCount}-sample median</span>}
-              <span className="bit-chip">Target {tMinCfg}-{tMaxCfg} °C</span>
-            </div>
+                {sampleCount !== null && <span className="bit-chip">{sampleCount}-sample median</span>}
+              </div>
+            )}
             <div
               className={`kpi-meta-line ${
                 trendTone === "up" ? "kpi-meta-up" : trendTone === "down" ? "kpi-meta-down" : ""
               }`}
             >
-              {trendText} · {rocText}
+              Target {tMinCfg}-{tMaxCfg} °C · {trendText} · {rocText}
             </div>
           </div>
         </article>
@@ -248,10 +247,9 @@ export default function KpiGrid({ data, deviceStatus, mode = "real", onNavigate,
                   : "No readings yet"}
             </div>
             {isRealMode && deviceStatus && (
-              <div className="kpi-meta-line">
+              <div className="kpi-meta-line" title={deviceStatus.last_error || ""}>
                 Poll interval: <strong>{deviceStatus.poll_interval_seconds}s</strong>
                 {deviceStatus.polling_enabled ? "" : " (paused)"}
-                {deviceStatus.last_error ? ` · ${deviceStatus.last_error}` : ""}
               </div>
             )}
             <div className="bits-list">
@@ -333,11 +331,11 @@ export default function KpiGrid({ data, deviceStatus, mode = "real", onNavigate,
           <div className={`kpi-value-sm ${!est?.available ? "kpi-empty" : ""}`}>
             {est?.available ? `${est.daily_l_per_day} L/day (est.)` : "Estimate unavailable"}
           </div>
-          <div className="kpi-meta-line">
+          <div className="kpi-meta-line" title={missingEst.length > 0 ? `Needs: ${missingEst.join(", ")}` : ""}>
             {est?.available
               ? est.formula_version
               : missingEst.length > 0
-                ? `Missing: ${missingEst.join(", ")}`
+                ? "Needs feed & yield inputs"
                 : "Manual log only"}
             {" · "}
             <span className="manual-highlight">

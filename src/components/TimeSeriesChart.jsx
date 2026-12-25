@@ -332,8 +332,11 @@ export default function TimeSeriesChart({
     <div className={`chart-box ${accentClass}`}>
       <div className="chart-box-header">
         <h3>{title}</h3>
-        <span className="chart-latest-pill" style={{ color }}>
-          {hoverLabel || (latestVal !== null ? `Latest: ${latestVal.toFixed(1)} ${unit || ""}` : "NO DATA")}
+        <span
+          className={`chart-latest-pill ${latestVal === null && !hoverLabel ? "chart-latest-empty" : ""}`}
+          style={latestVal !== null || hoverLabel ? { color } : undefined}
+        >
+          {hoverLabel || (latestVal !== null ? `Latest: ${latestVal.toFixed(1)} ${unit || ""}` : "No data")}
         </span>
       </div>
       <canvas

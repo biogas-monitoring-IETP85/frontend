@@ -299,24 +299,75 @@ body {
   flex-shrink: 0;
 }
 
-/* Borderless Footer Note */
+/* Borderless Footer Note & Bottom-Left Profile */
 .sidebar-safety {
   border-top: 1px solid var(--border);
-  padding: 0.75rem 0.35rem 0;
-  font-size: 0.72rem;
+  padding: 0.7rem 0.25rem 0;
+  font-size: 0.71rem;
+  color: var(--muted);
+  line-height: 1.38;
+}
+
+.sidebar-profile {
+  border-top: 1px solid var(--border);
+  padding: 0.75rem 0.2rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.profile-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.profile-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-name {
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-role {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: capitalize;
+}
+
+.profile-logout-btn {
+  padding: 0.36rem;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
   color: var(--muted);
 }
 
-.safety-title {
-  font-weight: 650;
-  color: var(--text);
-  margin-bottom: 0.18rem;
-  font-size: 0.73rem;
+.profile-logout-btn svg {
+  width: 16px;
+  height: 16px;
 }
 
-.sidebar-safety p {
-  margin: 0;
-  line-height: 1.38;
+.profile-logout-btn:hover {
+  color: var(--err);
+  background: var(--err-bg);
 }
 
 /* ==========================================================================
@@ -719,6 +770,11 @@ body {
   font-size: 0.74rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.chart-latest-empty {
+  color: var(--muted);
+  font-weight: 500;
 }
 
 canvas {
