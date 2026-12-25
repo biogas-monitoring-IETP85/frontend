@@ -89,6 +89,8 @@ function makeRealDashboardData(overrides = {}) {
       temperature_valid: true,
       mq4_trend_percent: 45.2,
       mq135_trend_percent: 60.3,
+      mq4_volts: 2.26,
+      mq135_volts: 3.01,
       mq4_mv: null,
       mq135_mv: null,
       samples: 5,
@@ -129,9 +131,11 @@ test("KpiGrid displays real ESP32 temperature, normalized % trends, validity, an
   assert.match(html, /MQ-4 Methane Trend/);
   assert.match(html, /45\.2%/);
   assert.match(html, /not calibrated CH₄/);
+  assert.match(html, /Output 2\.26 V/);
   assert.match(html, /MQ-135 Gas Trend/);
   assert.match(html, /60\.3%/);
   assert.match(html, /not H₂S ppm/);
+  assert.match(html, /Output 3\.01 V/);
   assert.match(html, /ESP32 Online/);
   assert.match(html, /Poll interval: <strong>60s<\/strong>/);
   assert.match(html, /Target 30-35 °C/);

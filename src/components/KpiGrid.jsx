@@ -159,6 +159,9 @@ export default function KpiGrid({ data, deviceStatus, mode = "real", onNavigate,
               {isRealMode || hasMq4Pct
                 ? "Normalized trend · not calibrated CH₄"
                 : "Relative trend · not % CH₄"}
+              {latest?.mq4_volts !== null && latest?.mq4_volts !== undefined
+                ? ` · Output ${Number(latest.mq4_volts).toFixed(2)} V`
+                : ""}
             </div>
             <div className="bits-list">
               {sampleCount !== null && <span className="bit-chip">{sampleCount}-sample median</span>}
@@ -202,6 +205,9 @@ export default function KpiGrid({ data, deviceStatus, mode = "real", onNavigate,
               {isRealMode || hasMq135Pct
                 ? "Normalized trend · not H₂S ppm"
                 : "Relative trend · not H₂S ppm"}
+              {latest?.mq135_volts !== null && latest?.mq135_volts !== undefined
+                ? ` · Output ${Number(latest.mq135_volts).toFixed(2)} V`
+                : ""}
             </div>
             <div className="bits-list">
               {sampleCount !== null && <span className="bit-chip">{sampleCount}-sample median</span>}
