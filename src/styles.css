@@ -661,6 +661,54 @@ body {
   font-weight: 600;
 }
 
+.temp-band-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.temp-band-track {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+}
+
+.temp-band-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: #bbf7d0;
+}
+
+.temp-band-marker {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.2);
+}
+
+.marker-ok {
+  background: #16a34a;
+}
+
+.marker-out {
+  background: #dc2626;
+}
+
+.temp-band-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ==========================================================================
    Clean Cards & Sections (No Colored Left Borders)
    ========================================================================== */

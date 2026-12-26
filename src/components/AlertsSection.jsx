@@ -13,7 +13,7 @@ const ALERT_RULES = [
   },
   {
     type: "temp_out_of_range",
-    trigger: "Temperature stayed outside configured target (default 30-35 °C) for 3 readings",
+    trigger: "Temperature stayed outside configured ESP32 / alarm limits for 3 readings",
   },
   {
     type: "invalid_data",

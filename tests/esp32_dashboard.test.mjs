@@ -139,10 +139,43 @@ test("KpiGrid displays real ESP32 temperature, normalized % trends, validity, an
   assert.match(html, /ESP32 Online/);
   assert.match(html, /Poll interval: <strong>60s<\/strong>/);
   assert.match(html, /Target 30-35 °C/);
+  assert.match(html, /temp-band-track/);
   assert.doesNotMatch(html, /All Sensors OK/);
   assert.doesNotMatch(html, /unsynchronized/);
   assert.doesNotMatch(html, /led-normal">NORMAL</);
   assert.doesNotMatch(html, /—/);
+
+  const espBandHtml = renderToStaticMarkup(
+    React.createElement(KpiGrid, {
+      data: makeRealDashboardData({
+        latest_reading: {
+          device_id: "DIG-01",
+          seq: 9,
+          effective_ts: "2026-12-26T09:00:00Z",
+          reactor_temp: 29.88,
+          temperature_valid: true,
+          esp32_temp_min: 15,
+          esp32_temp_max: 40,
+          mq4_trend_percent: 100.0,
+          mq135_trend_percent: 100.0,
+          mq4_volts: 6.29,
+          mq135_volts: 6.29,
+          samples: null,
+        },
+      }),
+      deviceStatus: {
+        device_id: "DIG-01",
+        status: "ONLINE",
+        connection_status: "ONLINE",
+        connected: true,
+        poll_interval_seconds: 60,
+      },
+      mode: "real",
+    })
+  );
+  assert.match(espBandHtml, /Target 15-40 °C/);
+  assert.match(espBandHtml, /Output 6\.29 V \(&gt;5V\)/);
+  assert.match(espBandHtml, /marker-ok/);
 });
 
 test("KpiGrid handles invalid/null temperature and SENSOR_FAULT without fabricating readings", () => {

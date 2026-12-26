@@ -529,6 +529,15 @@ export default function OperatorForms({
               {espFeedback.text}
             </div>
           </form>
+
+          <details className="raw-details">
+            <summary>Hardware Wiring Reference</summary>
+            <div className="kpi-meta-line" style={{ marginTop: "0.45rem" }}>
+              GPIO 4: DS18B20 (with 3V3 pull-up) · GPIO 34: MQ-4 (10k/10k divider, 5V supply) ·
+              GPIO 35: MQ-135 (10k/10k divider, 5V supply) · GPIO 25: Green LED (220 Ω) ·
+              GPIO 26: Red LED (220 Ω)
+            </div>
+          </details>
         </article>
       </section>
       )}

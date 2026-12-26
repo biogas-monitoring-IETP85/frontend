@@ -40,7 +40,7 @@ export const ALERT_META = {
   },
   temp_out_of_range: {
     title: "Temperature Out of Range",
-    summary: "Reactor temperature stayed outside 30-35 °C for 3 consecutive readings.",
+    summary: "Reactor temperature stayed outside the configured target range for 3 consecutive readings.",
     hint: "Check digester heating or insulation and verify on site.",
   },
   invalid_data: {

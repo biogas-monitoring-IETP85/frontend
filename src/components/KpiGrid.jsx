@@ -47,8 +47,19 @@ export default function KpiGrid({ data, deviceStatus, mode = "real", onNavigate,
     latest?.mq135_trend_percent !== null && latest?.mq135_trend_percent !== undefined;
   const hasMq135Mv = !isRealMode && latest?.mq135_mv !== null && latest?.mq135_mv !== undefined;
 
-  const tMinCfg = data?.config?.temp_alarm_min_c ?? 30;
-  const tMaxCfg = data?.config?.temp_alarm_max_c ?? 35;
+  const tMinCfg = latest?.esp32_temp_min ?? data?.config?.temp_alarm_min_c ?? 30;
+  const tMaxCfg = latest?.esp32_temp_max ?? data?.config?.temp_alarm_max_c ?? 35;
+
+  // Scale -10..60 C matching ESP32 dashboard band indicator
+  const SCALE_LOW = -10;
+  const SCALE_HIGH = 60;
+  const pctOnScale = (val) =>
+    Math.min(100, Math.max(0, ((Number(val) - SCALE_LOW) / (SCALE_HIGH - SCALE_LOW)) * 100));
+  const bandLeftPct = pctOnScale(tMinCfg);
+  const bandRightPct = 100 - pctOnScale(tMaxCfg);
+  const tempInRange =
+    hasTemp && !tempFault && Number(latest.reactor_temp) >= Number(tMinCfg) && Number(latest.reactor_temp) <= Number(tMaxCfg);
+  const markerLeftPct = hasTemp && !tempFault ? pctOnScale(latest.reactor_temp) : null;
 
   let linkText = "Waiting for first reading";
   let realConnBadge = { label: "WAITING", cls: "led-warning" };
@@ -106,6 +117,24 @@ export default function KpiGrid({ data, deviceStatus, mode = "real", onNavigate,
             </div>
           </div>
           <div className="kpi-card-body">
+            <div className="temp-band-wrap" title={`Target range: ${tMinCfg}-${tMaxCfg} °C`}>
+              <div className="temp-band-track">
+                <div
+                  className="temp-band-fill"
+                  style={{ left: `${bandLeftPct}%`, right: `${bandRightPct}%` }}
+                />
+                {markerLeftPct !== null && (
+                  <span
+                    className={`temp-band-marker ${tempInRange ? "marker-ok" : "marker-out"}`}
+                    style={{ left: `${markerLeftPct}%` }}
+                  />
+                )}
+              </div>
+              <div className="temp-band-labels">
+                <span>{tMinCfg}°C</span>
+                <span>{tMaxCfg}°C</span>
+              </div>
+            </div>
             {latest && (
               <div className="bits-list">
                 <span className={`bit-chip ${tempFault ? "bit-err" : "bit-ok"}`}>
@@ -160,7 +189,9 @@ export default function KpiGrid({ data, deviceStatus, mode = "real", onNavigate,
                 ? "Normalized trend · not calibrated CH₄"
                 : "Relative trend · not % CH₄"}
               {latest?.mq4_volts !== null && latest?.mq4_volts !== undefined
-                ? ` · Output ${Number(latest.mq4_volts).toFixed(2)} V`
+                ? ` · Output ${Number(latest.mq4_volts).toFixed(2)} V${
+                    Number(latest.mq4_volts) > 5 ? " (>5V)" : ""
+                  }`
                 : ""}
             </div>
             <div className="bits-list">
@@ -206,7 +237,9 @@ export default function KpiGrid({ data, deviceStatus, mode = "real", onNavigate,
                 ? "Normalized trend · not H₂S ppm"
                 : "Relative trend · not H₂S ppm"}
               {latest?.mq135_volts !== null && latest?.mq135_volts !== undefined
-                ? ` · Output ${Number(latest.mq135_volts).toFixed(2)} V`
+                ? ` · Output ${Number(latest.mq135_volts).toFixed(2)} V${
+                    Number(latest.mq135_volts) > 5 ? " (>5V)" : ""
+                  }`
                 : ""}
             </div>
             <div className="bits-list">
