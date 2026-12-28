@@ -27,11 +27,15 @@ export default function OperatorForms({
   // Configuration form state
   const [cfgTmin, setCfgTmin] = useState("");
   const [cfgTmax, setCfgTmax] = useState("");
+  const [cfgRateLimit, setCfgRateLimit] = useState("");
   const [cfgStage, setCfgStage] = useState("starter");
   const [cfgStageDays, setCfgStageDays] = useState("15");
   const [cfgFvs, setCfgFvs] = useState("");
   const [cfgYield, setCfgYield] = useState("");
   const [cfgRt, setCfgRt] = useState("");
+  const [cfgCalGain, setCfgCalGain] = useState("1");
+  const [cfgCalOffset, setCfgCalOffset] = useState("0");
+  const [cfgCalApproved, setCfgCalApproved] = useState(false);
   const [cfgUpdatedBy, setCfgUpdatedBy] = useState("");
   const [cfgFeedback, setCfgFeedback] = useState({ text: "", isError: false });
   const [cfgDirty, setCfgDirty] = useState(false);
@@ -64,11 +68,15 @@ export default function OperatorForms({
     if (!config || cfgDirty) return;
     setCfgTmin(config.temp_alarm_min_c ?? "");
     setCfgTmax(config.temp_alarm_max_c ?? "");
+    setCfgRateLimit(config.temp_rate_limit_c_per_h ?? "");
     setCfgStage(config.stage_name || "starter");
     setCfgStageDays(config.stage_duration_days ?? 15);
     setCfgFvs(config.volatile_solids_fraction ?? "");
     setCfgYield(config.specific_gas_yield_l_per_kg_vs ?? "");
     setCfgRt(config.retention_time_days ?? "");
+    setCfgCalGain(config.temp_cal_gain ?? 1);
+    setCfgCalOffset(config.temp_cal_offset ?? 0);
+    setCfgCalApproved(Boolean(config.temp_cal_approved));
   }, [config, cfgDirty]);
 
   async function submitManual(e) {
@@ -127,11 +135,15 @@ export default function OperatorForms({
           updates: {
             temp_alarm_min_c: numOrNull(cfgTmin),
             temp_alarm_max_c: numOrNull(cfgTmax),
+            temp_rate_limit_c_per_h: numOrNull(cfgRateLimit),
             stage_name: cfgStage,
             stage_duration_days: numOrNull(cfgStageDays),
             volatile_solids_fraction: numOrNull(cfgFvs),
             specific_gas_yield_l_per_kg_vs: numOrNull(cfgYield),
             retention_time_days: numOrNull(cfgRt),
+            temp_cal_gain: numOrNull(cfgCalGain) ?? 1.0,
+            temp_cal_offset: numOrNull(cfgCalOffset) ?? 0.0,
+            temp_cal_approved: Boolean(cfgCalApproved),
           },
         }),
       });
@@ -531,11 +543,11 @@ export default function OperatorForms({
           </form>
 
           <details className="raw-details">
-            <summary>Hardware Wiring Reference</summary>
+            <summary>Hardware Wiring &amp; Sensor Notes</summary>
             <div className="kpi-meta-line" style={{ marginTop: "0.45rem" }}>
-              GPIO 4: DS18B20 (with 3V3 pull-up) · GPIO 34: MQ-4 (10k/10k divider, 5V supply) ·
-              GPIO 35: MQ-135 (10k/10k divider, 5V supply) · GPIO 25: Green LED (220 Ω) ·
-              GPIO 26: Red LED (220 Ω)
+              GPIO 4: DS18B20 (3V3 pull-up) · GPIO 34: MQ-4 (10k/10k divider, 48h heater preheat) ·
+              GPIO 35: MQ-135 (10k/10k divider, downstream of 100g steel-wool scrubber) ·
+              GPIO 25/26: Green/Red LEDs (220 Ω)
             </div>
           </details>
         </article>
@@ -634,7 +646,7 @@ export default function OperatorForms({
                   setCfgDirty(true);
                   setCfgFvs(e.target.value);
                 }}
-                placeholder="e.g. 0.14"
+                placeholder="e.g. 0.131"
               />
             </label>
             <label>
@@ -648,7 +660,7 @@ export default function OperatorForms({
                   setCfgDirty(true);
                   setCfgYield(e.target.value);
                 }}
-                placeholder="e.g. 300"
+                placeholder="e.g. 305"
               />
             </label>
           </div>
@@ -668,6 +680,61 @@ export default function OperatorForms({
               />
             </label>
             <label>
+              Temp Rate Limit (°C/h)
+              <input
+                type="number"
+                step="0.1"
+                min="0"
+                value={cfgRateLimit}
+                onChange={(e) => {
+                  setCfgDirty(true);
+                  setCfgRateLimit(e.target.value);
+                }}
+                placeholder="Optional, e.g. 2.0"
+              />
+            </label>
+          </div>
+          <div className="two-col">
+            <label>
+              DS18B20 Gain (Water-Bath Cal)
+              <input
+                type="number"
+                step="0.001"
+                value={cfgCalGain}
+                onChange={(e) => {
+                  setCfgDirty(true);
+                  setCfgCalGain(e.target.value);
+                }}
+                placeholder="1.0"
+              />
+            </label>
+            <label>
+              DS18B20 Offset (°C)
+              <input
+                type="number"
+                step="0.01"
+                value={cfgCalOffset}
+                onChange={(e) => {
+                  setCfgDirty(true);
+                  setCfgCalOffset(e.target.value);
+                }}
+                placeholder="0.0"
+              />
+            </label>
+          </div>
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={cfgCalApproved}
+              onChange={(e) => {
+                setCfgDirty(true);
+                setCfgCalApproved(e.target.checked);
+              }}
+            />
+            Apply approved DS18B20 water-bath calibration (gain × raw + offset)
+          </label>
+          <div className="two-col">
+            <label>
               Updated By
               <input
                 type="text"
@@ -677,6 +744,28 @@ export default function OperatorForms({
                 placeholder="Chemical / SW Lead"
               />
             </label>
+            <div style={{ display: "flex", alignItems: "flex-end" }}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setCfgDirty(true);
+                  setCfgTmin("30");
+                  setCfgTmax("35");
+                  setCfgStage("main");
+                  setCfgStageDays("26");
+                  setCfgFvs("0.131");
+                  setCfgYield("305");
+                  setCfgRt("26");
+                  setCfgFeedback({
+                    text: "Proposal defaults loaded into form (30-35 °C, f_VS 0.131, Y 305, RT 26 d). Click Update Configuration to save.",
+                    isError: false,
+                  });
+                }}
+              >
+                Load Proposal Defaults
+              </button>
+            </div>
           </div>
           <button type="submit" className="btn btn-primary">
             Update Configuration

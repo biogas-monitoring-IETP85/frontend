@@ -439,4 +439,74 @@ test("Auth pages render and api.js handles device endpoints, auth headers, and A
     () => apiMod.apiJson("/api/v1/health"),
     (err) => err.kind === "network"
   );
+
+  // Proposal alignment: DS18B20 calibration inputs, proposal defaults button, alerts, and voltage toggle
+  const adminOpsHtml = renderToStaticMarkup(
+    React.createElement(OperatorForms, {
+      config: { temp_alarm_min_c: 30, temp_alarm_max_c: 35, temp_cal_gain: 1, temp_cal_offset: 0 },
+      deviceStatus: { status: "ONLINE", connected: true },
+      manualReadings: [],
+      feedEvents: [],
+      onSaved: () => {},
+      isAdmin: true,
+    })
+  );
+  assert.match(adminOpsHtml, /DS18B20 Gain/);
+  assert.match(adminOpsHtml, /DS18B20 Offset/);
+  assert.match(adminOpsHtml, /Load Proposal Defaults/);
+  assert.match(adminOpsHtml, /Temp Rate Limit/);
+
+  const proposalAlertsHtml = renderToStaticMarkup(
+    React.createElement(AlertsSection, {
+      mode: "real",
+      alerts: [
+        {
+          id: 2,
+          device_id: "DIG-01",
+          alert_type: "delayed_onset",
+          status: "active",
+          details: "3 consecutive readings below 25.0 degC",
+          start_time: "2026-12-26T10:00:00Z",
+        },
+        {
+          id: 3,
+          device_id: "DIG-01",
+          alert_type: "gas_sensor_saturated",
+          status: "active",
+          details: "MQ-4/MQ-135 input exceeded 5.0 V full scale",
+          start_time: "2026-12-26T10:00:00Z",
+        },
+      ],
+      includeCleared: false,
+      onToggleCleared: () => {},
+      detailed: false,
+      isAdmin: true,
+    })
+  );
+  assert.match(proposalAlertsHtml, /Low Temp \/ Delayed Onset Risk/);
+  assert.match(proposalAlertsHtml, /Gas Sensor Input Saturated/);
+
+  const chartsVoltsHtml = renderToStaticMarkup(
+    React.createElement(HistoryCharts, {
+      mode: "real",
+      history: {
+        reporting_interval_s: 60,
+        readings: [
+          {
+            effective_ts: "2026-12-26T10:00:00Z",
+            reactor_temp: 31.2,
+            mq4_trend_percent: 100.0,
+            mq135_trend_percent: 100.0,
+            mq4_volts: 6.29,
+            mq135_volts: 6.29,
+          },
+        ],
+        gaps: [],
+      },
+      onApplyFilter: () => {},
+      onClearFilter: () => {},
+      detailed: false,
+    })
+  );
+  assert.match(chartsVoltsHtml, /Volts \(V\)/);
 });

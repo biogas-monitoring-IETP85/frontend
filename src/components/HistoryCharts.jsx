@@ -21,6 +21,7 @@ export default function HistoryCharts({
   const [showCustom, setShowCustom] = useState(false);
   const [startInput, setStartInput] = useState("");
   const [endInput, setEndInput] = useState("");
+  const [gasMetric, setGasMetric] = useState("percent");
 
   const readings = history?.readings || [];
   const gaps = history?.gaps || [];
@@ -28,8 +29,14 @@ export default function HistoryCharts({
   const hasTrendPercent = readings.some(
     (r) => r.mq4_trend_percent !== null && r.mq4_trend_percent !== undefined
   );
+  const hasVolts = readings.some(
+    (r) =>
+      (r.mq4_volts !== null && r.mq4_volts !== undefined) ||
+      (r.mq135_volts !== null && r.mq135_volts !== undefined)
+  );
   const hasMv = readings.some((r) => r.mq4_mv !== null && r.mq4_mv !== undefined);
   const useTrendPercent = mode === "real" || hasTrendPercent || !hasMv;
+  const showVolts = useTrendPercent && hasVolts && gasMetric === "volts";
 
   function selectPreset(preset) {
     setActivePreset(preset.id);
@@ -74,6 +81,24 @@ export default function HistoryCharts({
         </div>
 
         <div className="filter-bar">
+          {useTrendPercent && hasVolts && (
+            <div className="preset-pills" role="group" aria-label="Gas chart unit">
+              <button
+                type="button"
+                className={`preset-btn ${gasMetric === "percent" ? "preset-btn-active" : ""}`}
+                onClick={() => setGasMetric("percent")}
+              >
+                Trend %
+              </button>
+              <button
+                type="button"
+                className={`preset-btn ${gasMetric === "volts" ? "preset-btn-active" : ""}`}
+                onClick={() => setGasMetric("volts")}
+              >
+                Volts (V)
+              </button>
+            </div>
+          )}
           <div className="preset-pills" role="group" aria-label="Time range presets">
             {PRESETS.map((p) => (
               <button
@@ -131,20 +156,32 @@ export default function HistoryCharts({
           height={detailed ? 225 : 200}
         />
         <TimeSeriesChart
-          title={useTrendPercent ? "MQ-4 Methane Trend (%)" : "MQ-4 Methane Trend (mV)"}
+          title={
+            showVolts
+              ? "MQ-4 Module Output (V)"
+              : useTrendPercent
+              ? "MQ-4 Methane Trend (%)"
+              : "MQ-4 Methane Trend (mV)"
+          }
           readings={readings}
-          field={useTrendPercent ? "mq4_trend_percent" : "mq4_mv"}
+          field={showVolts ? "mq4_volts" : useTrendPercent ? "mq4_trend_percent" : "mq4_mv"}
           color="#059669"
-          unit={useTrendPercent ? "%" : "mV"}
+          unit={showVolts ? "V" : useTrendPercent ? "%" : "mV"}
           reportingIntervalS={reportingIntervalS}
           height={detailed ? 225 : 200}
         />
         <TimeSeriesChart
-          title={useTrendPercent ? "MQ-135 Gas Trend (%)" : "MQ-135 Gas Trend (mV)"}
+          title={
+            showVolts
+              ? "MQ-135 Module Output (V)"
+              : useTrendPercent
+              ? "MQ-135 Gas Trend (%)"
+              : "MQ-135 Gas Trend (mV)"
+          }
           readings={readings}
-          field={useTrendPercent ? "mq135_trend_percent" : "mq135_mv"}
+          field={showVolts ? "mq135_volts" : useTrendPercent ? "mq135_trend_percent" : "mq135_mv"}
           color="#0284c7"
-          unit={useTrendPercent ? "%" : "mV"}
+          unit={showVolts ? "V" : useTrendPercent ? "%" : "mV"}
           reportingIntervalS={reportingIntervalS}
           height={detailed ? 225 : 200}
         />

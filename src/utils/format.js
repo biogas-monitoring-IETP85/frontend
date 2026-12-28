@@ -53,6 +53,26 @@ export const ALERT_META = {
     summary: "This computer lost external internet (local ESP32 monitoring still works).",
     hint: "Check the host internet connection if needed.",
   },
+  delayed_onset: {
+    title: "Low Temp / Delayed Onset Risk",
+    summary: "Reactor temperature stayed below 25 °C for 3 consecutive readings.",
+    hint: "Move digester to a warmer indoor spot or insulate the HDPE vessel.",
+  },
+  temp_rate_of_change: {
+    title: "Rapid Temperature Shift",
+    summary: "Reactor temperature changed faster than the configured hourly rate limit.",
+    hint: "Check insulation, ambient draft, or recent slurry feeding.",
+  },
+  gas_sensor_saturated: {
+    title: "Gas Sensor Input Saturated (> 5 V)",
+    summary: "Analog gas module reading stayed above 5.0 V full scale (pinned at 100%).",
+    hint: "Check the 10k/10k voltage divider wiring, 5V supply, and 48h MQ-4 heater preheat.",
+  },
+  failed_startup: {
+    title: "Day 20 Start-Up Check Triggered",
+    summary: "Day 20+ reached with no measurable gas bag volume or MQ-4 trend rise.",
+    hint: "Inspect seals for leaks, check slurry pH (6.5-7.5), and verify temperature.",
+  },
 };
 
 export function describeAlert(alertType) {
