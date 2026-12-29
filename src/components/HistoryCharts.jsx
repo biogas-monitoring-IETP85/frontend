@@ -10,15 +10,33 @@ const PRESETS = [
   { id: "7d", label: "7d", hours: 168 },
 ];
 
-export default function HistoryCharts({ history, onApplyFilter, onClearFilter, detailed = false }) {
+export default function HistoryCharts({
+  mode = "real",
+  history,
+  onApplyFilter,
+  onClearFilter,
+  detailed = false,
+}) {
   const [activePreset, setActivePreset] = useState("all");
   const [showCustom, setShowCustom] = useState(false);
   const [startInput, setStartInput] = useState("");
   const [endInput, setEndInput] = useState("");
+  const [gasMetric, setGasMetric] = useState("percent");
 
   const readings = history?.readings || [];
   const gaps = history?.gaps || [];
-  const reportingIntervalS = history?.reporting_interval_s || 300;
+  const reportingIntervalS = history?.reporting_interval_s || (mode === "real" ? 60 : 300);
+  const hasTrendPercent = readings.some(
+    (r) => r.mq4_trend_percent !== null && r.mq4_trend_percent !== undefined
+  );
+  const hasVolts = readings.some(
+    (r) =>
+      (r.mq4_volts !== null && r.mq4_volts !== undefined) ||
+      (r.mq135_volts !== null && r.mq135_volts !== undefined)
+  );
+  const hasMv = readings.some((r) => r.mq4_mv !== null && r.mq4_mv !== undefined);
+  const useTrendPercent = mode === "real" || hasTrendPercent || !hasMv;
+  const showVolts = useTrendPercent && hasVolts && gasMetric === "volts";
 
   function selectPreset(preset) {
     setActivePreset(preset.id);
@@ -45,7 +63,7 @@ export default function HistoryCharts({ history, onApplyFilter, onClearFilter, d
   }
 
   return (
-    <section className="card section-block card-accent-sky">
+    <section className="card section-block">
       <div className="card-header wrap-header">
         <div className="kpi-title-group">
           <span className="kpi-icon icon-sky" aria-hidden="true">
@@ -55,14 +73,32 @@ export default function HistoryCharts({ history, onApplyFilter, onClearFilter, d
             </svg>
           </span>
           <div>
-            <h2>Historical Trends</h2>
-            <p className="muted" style={{ margin: "0.15rem 0 0", fontSize: "0.82rem" }}>
-              Hover over any curve to inspect values. Missing intervals appear as shaded gaps (no interpolation).
+            <h2>Sensor History</h2>
+            <p className="muted" style={{ margin: "0.1rem 0 0", fontSize: "0.78rem" }}>
+              Hover to inspect values. Shaded regions mark missing intervals.
             </p>
           </div>
         </div>
 
         <div className="filter-bar">
+          {useTrendPercent && hasVolts && (
+            <div className="preset-pills" role="group" aria-label="Gas chart unit">
+              <button
+                type="button"
+                className={`preset-btn ${gasMetric === "percent" ? "preset-btn-active" : ""}`}
+                onClick={() => setGasMetric("percent")}
+              >
+                Trend %
+              </button>
+              <button
+                type="button"
+                className={`preset-btn ${gasMetric === "volts" ? "preset-btn-active" : ""}`}
+                onClick={() => setGasMetric("volts")}
+              >
+                Volts (V)
+              </button>
+            </div>
+          )}
           <div className="preset-pills" role="group" aria-label="Time range presets">
             {PRESETS.map((p) => (
               <button
@@ -111,34 +147,43 @@ export default function HistoryCharts({ history, onApplyFilter, onClearFilter, d
 
       <div className={detailed ? "charts-grid charts-grid-detailed" : "charts-grid"}>
         <TimeSeriesChart
-          title="Reactor Temperature (°C)"
+          title="Temperature (°C)"
           readings={readings}
           field="reactor_temp"
           color="#e11d48"
-          accentClass="chart-accent-rose"
           unit="°C"
           reportingIntervalS={reportingIntervalS}
-          height={detailed ? 225 : 205}
+          height={detailed ? 225 : 200}
         />
         <TimeSeriesChart
-          title="MQ-4 Methane Relative Trend (mV)"
+          title={
+            showVolts
+              ? "MQ-4 Module Output (V)"
+              : useTrendPercent
+              ? "MQ-4 Methane Trend (%)"
+              : "MQ-4 Methane Trend (mV)"
+          }
           readings={readings}
-          field="mq4_mv"
+          field={showVolts ? "mq4_volts" : useTrendPercent ? "mq4_trend_percent" : "mq4_mv"}
           color="#059669"
-          accentClass="chart-accent-emerald"
-          unit="mV"
+          unit={showVolts ? "V" : useTrendPercent ? "%" : "mV"}
           reportingIntervalS={reportingIntervalS}
-          height={detailed ? 225 : 205}
+          height={detailed ? 225 : 200}
         />
         <TimeSeriesChart
-          title="MQ-135 H₂S-Related Relative Trend (mV)"
+          title={
+            showVolts
+              ? "MQ-135 Module Output (V)"
+              : useTrendPercent
+              ? "MQ-135 Gas Trend (%)"
+              : "MQ-135 Gas Trend (mV)"
+          }
           readings={readings}
-          field="mq135_mv"
+          field={showVolts ? "mq135_volts" : useTrendPercent ? "mq135_trend_percent" : "mq135_mv"}
           color="#0284c7"
-          accentClass="chart-accent-sky"
-          unit="mV"
+          unit={showVolts ? "V" : useTrendPercent ? "%" : "mV"}
           reportingIntervalS={reportingIntervalS}
-          height={detailed ? 225 : 205}
+          height={detailed ? 225 : 200}
         />
       </div>
 

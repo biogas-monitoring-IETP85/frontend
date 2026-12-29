@@ -27,8 +27,8 @@ const NAV_ITEMS = [
   },
   {
     id: "history",
-    adminLabel: "Charts & History",
-    viewerLabel: "Charts & History",
+    adminLabel: "History",
+    viewerLabel: "History",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <path d="M3 3v18h18" />
@@ -38,8 +38,8 @@ const NAV_ITEMS = [
   },
   {
     id: "operations",
-    adminLabel: "Process Records & Config",
-    viewerLabel: "Process Records",
+    adminLabel: "Operations",
+    viewerLabel: "Records",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <path d="M12 20h9" />
@@ -49,8 +49,8 @@ const NAV_ITEMS = [
   },
   {
     id: "reports",
-    adminLabel: "Reports & Backup",
-    viewerLabel: "Reports & CSV",
+    adminLabel: "Reports",
+    viewerLabel: "Reports",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -63,10 +63,18 @@ const NAV_ITEMS = [
 ];
 
 const MODE_OPTIONS = [
-  { value: "real", label: "REAL", desc: "Physical ESP32 Digester" },
-  { value: "simulated", label: "SIMULATED", desc: "Test Evidence Only" },
-  { value: "replay", label: "REPLAY", desc: "Recorded Dataset" },
+  { value: "real", short: "REAL", desc: "Live ESP32 Wi-Fi data" },
+  { value: "simulated", short: "SIM", desc: "Simulated test data" },
+  { value: "replay", short: "REPLAY", desc: "Recorded dataset" },
 ];
+
+function getInitials(name) {
+  const parts = String(name || "U").trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  return String(parts[0] || "U").slice(0, 2).toUpperCase();
+}
 
 export default function Sidebar({
   activeTab,
@@ -75,8 +83,11 @@ export default function Sidebar({
   mode,
   onModeChange,
   isAdmin = false,
+  user = null,
+  onLogout,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const activeModeObj = MODE_OPTIONS.find((m) => m.value === mode) || MODE_OPTIONS[0];
 
   function handleNavClick(id) {
     onSelectTab(id);
@@ -113,28 +124,29 @@ export default function Sidebar({
 
       <div className={`sidebar-body ${mobileOpen ? "sidebar-body-open" : ""}`}>
         {/* Mode Switcher */}
-        <div className={`mode-card mode-card-${mode}`}>
-          <div className="mode-card-label">
+        <div className="mode-switcher">
+          <div className="mode-switcher-head">
             <span>Data Source</span>
             <span className="mode-dot" />
           </div>
-          <select
-            id="source-select"
-            aria-label="Data Source Mode"
-            value={mode}
-            onChange={(e) => onModeChange(e.target.value)}
-          >
+          <div className="mode-segmented" role="group" aria-label="Data Source Mode">
             {MODE_OPTIONS.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label} — {m.desc}
-              </option>
+              <button
+                key={m.value}
+                type="button"
+                className={`mode-seg-btn ${mode === m.value ? "mode-seg-btn-active" : ""}`}
+                onClick={() => onModeChange(m.value)}
+              >
+                {m.short}
+              </button>
             ))}
-          </select>
+          </div>
+          <div className="mode-card-desc">{activeModeObj.desc}</div>
         </div>
 
         {/* Navigation */}
         <nav className="sidebar-nav" aria-label="Dashboard Sections">
-          <div className="nav-section-label">Navigation</div>
+          <div className="nav-section-label">Menu</div>
           {NAV_ITEMS.map((item) => {
             const isActive = activeTab === item.id;
             const label = isAdmin ? item.adminLabel : item.viewerLabel;
@@ -156,14 +168,38 @@ export default function Sidebar({
           })}
         </nav>
 
-        {/* Compact HSE Disclaimer */}
+        {/* Compact Safety Note */}
         <div className="sidebar-safety" role="note">
-          <div className="safety-title">Monitoring Aid Only</div>
-          <p>
-            Does not certify gas safety, measure calibrated CH₄ % or H₂S ppm, or control digester
-            valves. Follow AASTU HSE rules.
-          </p>
+          Uncalibrated gas trends. Follow lab safety rules.
         </div>
+
+        {/* Bottom-Left User Profile */}
+        {user && (
+          <div className="sidebar-profile" title={user.email}>
+            <div className="profile-avatar" aria-hidden="true">
+              {getInitials(user.full_name)}
+            </div>
+            <div className="profile-info">
+              <div className="profile-name">{user.full_name}</div>
+              <div className="profile-role">{user.role}</div>
+            </div>
+            {onLogout && (
+              <button
+                type="button"
+                className="btn btn-ghost profile-logout-btn"
+                onClick={onLogout}
+                title="Logout"
+                aria-label="Logout"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </aside>
   );

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { API_CONFIG_ERROR, apiJson, getAuthToken, setAuthToken } from "./api";
+import { API_CONFIG_ERROR, apiJson, getAuthToken, getDeviceStatus, setAuthToken } from "./api";
+import { describeAlert } from "./utils/format";
 import AlertsSection from "./components/AlertsSection";
 import HistoryCharts from "./components/HistoryCharts";
 import KpiGrid from "./components/KpiGrid";
@@ -27,6 +28,7 @@ export default function App() {
   const [backendError, setBackendError] = useState(API_CONFIG_ERROR);
 
   const [currentData, setCurrentData] = useState(null);
+  const [deviceStatus, setDeviceStatus] = useState(null);
   const [alerts, setAlerts] = useState([]);
   const [history, setHistory] = useState(null);
   const [manualReadings, setManualReadings] = useState([]);
@@ -44,6 +46,7 @@ export default function App() {
     }
     setUser(null);
     setCurrentData(null);
+    setDeviceStatus(null);
     setAlerts([]);
     setHistory(null);
     setManualReadings([]);
@@ -104,8 +107,9 @@ export default function App() {
 
     try {
       const reqOpts = { signal: controller.signal };
-      const [cur, al, hist, man, feeds] = await Promise.all([
+      const [cur, devStatus, al, hist, man, feeds] = await Promise.all([
         apiJson(`/api/v1/dashboard/current?data_source=${mode}`, reqOpts),
+        getDeviceStatus(reqOpts),
         apiJson(`/api/v1/alerts?data_source=${mode}&include_cleared=${includeCleared}`, reqOpts),
         apiJson(`/api/v1/readings/history?${histParams.toString()}`, reqOpts),
         apiJson("/api/v1/manual-readings", reqOpts),
@@ -117,6 +121,7 @@ export default function App() {
       setCountdown(nextRefresh);
       setBackendError("");
       setCurrentData(cur);
+      setDeviceStatus(devStatus);
       setAlerts(al.alerts || []);
       setHistory(hist);
       setManualReadings(man.manual_readings || []);
@@ -228,6 +233,8 @@ export default function App() {
         mode={mode}
         onModeChange={(nextMode) => setMode(nextMode)}
         isAdmin={isAdmin}
+        user={user}
+        onLogout={handleLogout}
       />
 
       <div className="main-area">
@@ -235,10 +242,9 @@ export default function App() {
           activeTab={activeTab}
           mode={mode}
           currentData={currentData}
+          deviceStatus={deviceStatus}
           countdown={countdown}
           onRefresh={refreshAll}
-          user={user}
-          onLogout={handleLogout}
           isAdmin={isAdmin}
         />
 
@@ -254,47 +260,78 @@ export default function App() {
 
           {activeTab === "overview" && (
             <>
-              {!backendError && currentData && !currentData.has_messages && mode === "real" && (
-                <section className="welcome-banner section-block">
-                  <div>
-                    <strong>No physical ESP32 readings yet in REAL mode.</strong>
-                    <div className="muted" style={{ fontSize: "0.84rem", marginTop: "0.15rem" }}>
-                      Connect your ESP32 to send live sensor data, or switch to SIMULATED mode to
-                      explore sample digester data right now.
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => setMode("simulated")}
-                  >
-                    View SIMULATED Demo →
-                  </button>
-                </section>
-              )}
-
-              {activeAlerts.length > 0 && (
-                <section className="alert-item section-block">
+              {!backendError && mode === "real" && currentData && !currentData.has_messages ? (
+                <section
+                  className={
+                    deviceStatus?.connection_status === "OFFLINE"
+                      ? "alert-item section-block"
+                      : "welcome-banner section-block"
+                  }
+                  role="status"
+                >
                   <div>
                     <strong>
-                      {activeAlerts.length} Active Alert{activeAlerts.length > 1 ? "s" : ""} (
-                      {mode.toUpperCase()}):
-                    </strong>{" "}
-                    {activeAlerts.map((a) => a.alert_type).join(", ")}
+                      {deviceStatus?.connection_status === "OFFLINE"
+                        ? `ESP32 offline (${deviceStatus.device_id})`
+                        : "Waiting for ESP32 readings"}
+                    </strong>
+                    <div className="muted" style={{ fontSize: "0.8rem", marginTop: "0.1rem" }}>
+                      {deviceStatus?.connection_status === "OFFLINE"
+                        ? deviceStatus.last_error || `${deviceStatus.esp32_url}/data unreachable.`
+                        : deviceStatus?.polling_enabled
+                          ? `Polling ${deviceStatus.esp32_url}/data every ${deviceStatus.poll_interval_seconds}s.`
+                          : "Polling paused. Enable it in Operations."}
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => setActiveTab("alerts")}
-                  >
-                    Open Alerts →
-                  </button>
+                  <div className="banner-actions">
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => setActiveTab("operations")}
+                      >
+                        Configure ESP32
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => setMode("simulated")}
+                    >
+                      View Demo
+                    </button>
+                  </div>
                 </section>
+              ) : (
+                activeAlerts.length > 0 && (
+                  <section className="alert-item section-block">
+                    <div>
+                      <strong>
+                        {activeAlerts.length} active alert{activeAlerts.length > 1 ? "s" : ""}:
+                      </strong>{" "}
+                      {activeAlerts.map((a) => describeAlert(a.alert_type).title).join(", ")}
+                    </div>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => setActiveTab("alerts")}
+                    >
+                      View Alerts
+                    </button>
+                  </section>
+                )
               )}
 
-              <KpiGrid data={currentData} onNavigate={setActiveTab} isAdmin={isAdmin} />
+              <KpiGrid
+                data={currentData}
+                deviceStatus={deviceStatus}
+                mode={mode}
+                onNavigate={setActiveTab}
+                isAdmin={isAdmin}
+              />
 
               <HistoryCharts
+                mode={mode}
                 history={history}
                 onApplyFilter={(start, end) => {
                   setFilterStart(start);
@@ -321,6 +358,7 @@ export default function App() {
 
           {activeTab === "history" && (
             <HistoryCharts
+              mode={mode}
               history={history}
               onApplyFilter={(start, end) => {
                 setFilterStart(start);
@@ -337,6 +375,7 @@ export default function App() {
           {activeTab === "operations" && (
             <OperatorForms
               config={currentData?.config}
+              deviceStatus={deviceStatus}
               manualReadings={manualReadings}
               feedEvents={feedEvents}
               onSaved={refreshAll}

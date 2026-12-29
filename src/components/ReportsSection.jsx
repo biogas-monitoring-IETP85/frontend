@@ -89,7 +89,7 @@ export default function ReportsSection({ mode, filterStart, filterEnd, isAdmin =
 
   return (
     <>
-      <section className="card section-block card-accent-indigo">
+      <section className="card section-block">
         <div className="card-header wrap-header">
           <div className="kpi-title-group">
             <span className="kpi-icon icon-indigo" aria-hidden="true">
@@ -168,10 +168,30 @@ export default function ReportsSection({ mode, filterStart, filterEnd, isAdmin =
                 <div className="report-stat">
                   <span>Temp Min / Mean / Max</span>
                   <strong>
-                    {report.data.temperature_stats?.min_c ?? "—"} /{" "}
-                    {report.data.temperature_stats?.mean_c ?? "—"} /{" "}
-                    {report.data.temperature_stats?.max_c ?? "—"} °C
+                    {report.data.temperature_stats?.min_c ?? "-"} /{" "}
+                    {report.data.temperature_stats?.mean_c ?? "-"} /{" "}
+                    {report.data.temperature_stats?.max_c ?? "-"} °C
                   </strong>
+                </div>
+                <div className="report-stat">
+                  <span>MQ-4 Trend Min / Mean / Max</span>
+                  <strong>
+                    {report.data.gas_trend_stats?.mq4_trend_percent?.min ?? "-"} /{" "}
+                    {report.data.gas_trend_stats?.mq4_trend_percent?.mean ?? "-"} /{" "}
+                    {report.data.gas_trend_stats?.mq4_trend_percent?.max ?? "-"} %
+                  </strong>
+                </div>
+                <div className="report-stat">
+                  <span>MQ-135 Trend Min / Mean / Max</span>
+                  <strong>
+                    {report.data.gas_trend_stats?.mq135_trend_percent?.min ?? "-"} /{" "}
+                    {report.data.gas_trend_stats?.mq135_trend_percent?.mean ?? "-"} /{" "}
+                    {report.data.gas_trend_stats?.mq135_trend_percent?.max ?? "-"} %
+                  </strong>
+                </div>
+                <div className="report-stat">
+                  <span>Invalid Temp Readings</span>
+                  <strong>{report.data.temperature_stats?.invalid_samples ?? 0}</strong>
                 </div>
                 <div className="report-stat">
                   <span>Data Gaps</span>
@@ -206,7 +226,7 @@ export default function ReportsSection({ mode, filterStart, filterEnd, isAdmin =
                 <div className="report-stat">
                   <span>Messages Received</span>
                   <strong>
-                    {report.data.received_messages} / {report.data.expected_messages ?? "—"}
+                    {report.data.received_messages} / {report.data.expected_messages ?? "-"}
                   </strong>
                 </div>
                 <div className="report-stat">
@@ -214,7 +234,7 @@ export default function ReportsSection({ mode, filterStart, filterEnd, isAdmin =
                   <strong>
                     {report.data.estimated_uptime_percent !== null
                       ? `${report.data.estimated_uptime_percent}%`
-                      : "—"}
+                      : "-"}
                   </strong>
                 </div>
               </div>
@@ -235,8 +255,8 @@ export default function ReportsSection({ mode, filterStart, filterEnd, isAdmin =
                       <tr key={idx}>
                         <td>{formatTime(c.recorded_at)}</td>
                         <td>{c.manual_temp_c}</td>
-                        <td>{c.sensor_temp_c ?? "—"}</td>
-                        <td>{c.delta_c ?? "—"}</td>
+                        <td>{c.sensor_temp_c ?? "-"}</td>
+                        <td>{c.delta_c ?? "-"}</td>
                         <td>{c.operator}</td>
                       </tr>
                     ))}
@@ -269,7 +289,7 @@ export default function ReportsSection({ mode, filterStart, filterEnd, isAdmin =
       </section>
 
       {isAdmin && (
-      <section className="card section-block card-accent-emerald">
+      <section className="card section-block">
         <div className="card-header">
           <div className="kpi-title-group">
             <span className="kpi-icon icon-emerald" aria-hidden="true">

@@ -6,11 +6,9 @@ function resolveApiConfigError() {
   if (!IS_PROD) {
     return "";
   }
+  // Empty VITE_API_BASE_URL uses same-origin relative /api/v1/... paths (e.g. FastAPI hosting dist/)
   if (!RAW_API_BASE) {
-    return "Production backend API URL is not configured (VITE_API_BASE_URL). Set it in your deployment environment variables and redeploy.";
-  }
-  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(RAW_API_BASE)) {
-    return "Production build cannot target localhost or 127.0.0.1. Set VITE_API_BASE_URL to your deployed backend URL and redeploy.";
+    return "";
   }
   return "";
 }
@@ -146,4 +144,28 @@ export async function apiDownloadCsv(path, fallbackFilename = "biogas_export.csv
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+export function getDeviceStatus(options = {}) {
+  return apiJson("/api/v1/device/status", options);
+}
+
+export function triggerDevicePoll(options = {}) {
+  return apiJson("/api/v1/device/poll", { method: "POST", ...options });
+}
+
+export function getDeviceConfig(options = {}) {
+  return apiJson("/api/v1/device/config", options);
+}
+
+export function updateDeviceConfig(payload, options = {}) {
+  return apiJson("/api/v1/device/config", {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    },
+    body: JSON.stringify(payload),
+    ...options,
+  });
 }

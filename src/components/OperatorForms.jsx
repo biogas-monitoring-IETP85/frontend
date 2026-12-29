@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { apiJson } from "../api";
+import { apiJson, getDeviceConfig, triggerDevicePoll, updateDeviceConfig } from "../api";
 import { formatTime } from "../utils/format";
 
 export default function OperatorForms({
   config,
+  deviceStatus,
   manualReadings,
   feedEvents,
   onSaved,
@@ -26,24 +27,56 @@ export default function OperatorForms({
   // Configuration form state
   const [cfgTmin, setCfgTmin] = useState("");
   const [cfgTmax, setCfgTmax] = useState("");
+  const [cfgRateLimit, setCfgRateLimit] = useState("");
   const [cfgStage, setCfgStage] = useState("starter");
   const [cfgStageDays, setCfgStageDays] = useState("15");
   const [cfgFvs, setCfgFvs] = useState("");
   const [cfgYield, setCfgYield] = useState("");
   const [cfgRt, setCfgRt] = useState("");
+  const [cfgCalGain, setCfgCalGain] = useState("1");
+  const [cfgCalOffset, setCfgCalOffset] = useState("0");
+  const [cfgCalApproved, setCfgCalApproved] = useState(false);
   const [cfgUpdatedBy, setCfgUpdatedBy] = useState("");
   const [cfgFeedback, setCfgFeedback] = useState({ text: "", isError: false });
   const [cfgDirty, setCfgDirty] = useState(false);
+
+  // Physical ESP32 device polling config state (Admin only)
+  const [espUrl, setEspUrl] = useState("");
+  const [espDeviceId, setEspDeviceId] = useState("DIG-01");
+  const [espIntervalS, setEspIntervalS] = useState("60");
+  const [espTimeoutS, setEspTimeoutS] = useState("5");
+  const [espPollEnabled, setEspPollEnabled] = useState(true);
+  const [espDirty, setEspDirty] = useState(false);
+  const [espSaving, setEspSaving] = useState(false);
+  const [espPollingNow, setEspPollingNow] = useState(false);
+  const [espFeedback, setEspFeedback] = useState({ text: "", isError: false });
+
+  useEffect(() => {
+    if (!isAdmin || espDirty) return;
+    getDeviceConfig()
+      .then((dc) => {
+        setEspUrl(dc.esp32_url || "");
+        setEspDeviceId(dc.device_id || "DIG-01");
+        setEspIntervalS(String(dc.poll_interval_seconds ?? 60));
+        setEspTimeoutS(String(dc.timeout_seconds ?? 5));
+        setEspPollEnabled(Boolean(dc.polling_enabled));
+      })
+      .catch(() => {});
+  }, [isAdmin, espDirty, deviceStatus]);
 
   useEffect(() => {
     if (!config || cfgDirty) return;
     setCfgTmin(config.temp_alarm_min_c ?? "");
     setCfgTmax(config.temp_alarm_max_c ?? "");
+    setCfgRateLimit(config.temp_rate_limit_c_per_h ?? "");
     setCfgStage(config.stage_name || "starter");
     setCfgStageDays(config.stage_duration_days ?? 15);
     setCfgFvs(config.volatile_solids_fraction ?? "");
     setCfgYield(config.specific_gas_yield_l_per_kg_vs ?? "");
     setCfgRt(config.retention_time_days ?? "");
+    setCfgCalGain(config.temp_cal_gain ?? 1);
+    setCfgCalOffset(config.temp_cal_offset ?? 0);
+    setCfgCalApproved(Boolean(config.temp_cal_approved));
   }, [config, cfgDirty]);
 
   async function submitManual(e) {
@@ -102,11 +135,15 @@ export default function OperatorForms({
           updates: {
             temp_alarm_min_c: numOrNull(cfgTmin),
             temp_alarm_max_c: numOrNull(cfgTmax),
+            temp_rate_limit_c_per_h: numOrNull(cfgRateLimit),
             stage_name: cfgStage,
             stage_duration_days: numOrNull(cfgStageDays),
             volatile_solids_fraction: numOrNull(cfgFvs),
             specific_gas_yield_l_per_kg_vs: numOrNull(cfgYield),
             retention_time_days: numOrNull(cfgRt),
+            temp_cal_gain: numOrNull(cfgCalGain) ?? 1.0,
+            temp_cal_offset: numOrNull(cfgCalOffset) ?? 0.0,
+            temp_cal_approved: Boolean(cfgCalApproved),
           },
         }),
       });
@@ -115,6 +152,56 @@ export default function OperatorForms({
       onSaved();
     } catch (err) {
       setCfgFeedback({ text: `Error: ${err.message}`, isError: true });
+    }
+  }
+
+  async function submitDeviceConfig(e) {
+    e.preventDefault();
+    setEspSaving(true);
+    setEspFeedback({ text: "", isError: false });
+    try {
+      await updateDeviceConfig({
+        esp32_url: espUrl.trim(),
+        device_id: espDeviceId.trim(),
+        poll_interval_seconds: Number(espIntervalS),
+        timeout_seconds: Number(espTimeoutS),
+        polling_enabled: espPollEnabled,
+      });
+      setEspDirty(false);
+      setEspFeedback({ text: "ESP32 device configuration saved.", isError: false });
+      onSaved();
+    } catch (err) {
+      setEspFeedback({ text: `Error: ${err.message}`, isError: true });
+    } finally {
+      setEspSaving(false);
+    }
+  }
+
+  async function handlePollNow() {
+    setEspPollingNow(true);
+    setEspFeedback({ text: "", isError: false });
+    try {
+      const res = await triggerDevicePoll();
+      if (res.ok) {
+        const tempTxt =
+          res.reading?.reactor_temp !== null && res.reading?.reactor_temp !== undefined
+            ? `${Number(res.reading.reactor_temp).toFixed(2)} °C`
+            : "Sensor Fault (null)";
+        setEspFeedback({
+          text: `Poll succeeded: ${tempTxt}, MQ-4 ${Number(res.reading?.mq4_trend_percent ?? 0).toFixed(1)}%, MQ-135 ${Number(res.reading?.mq135_trend_percent ?? 0).toFixed(1)}%`,
+          isError: false,
+        });
+      } else {
+        setEspFeedback({
+          text: `Poll failed: ${res.error || "ESP32 unreachable"}`,
+          isError: true,
+        });
+      }
+      onSaved();
+    } catch (err) {
+      setEspFeedback({ text: `Error: ${err.message}`, isError: true });
+    } finally {
+      setEspPollingNow(false);
     }
   }
 
@@ -137,13 +224,13 @@ export default function OperatorForms({
           <h3>Process Records</h3>
           <span className="muted">
             {isAdmin
-              ? "Record manual gas-bag checks, daily logs, seeding, and feeding events"
-              : "Manual gas-bag checks, daily observations, seeding, and feeding events (read-only)"}
+              ? "Manual readings, daily logs, and feeding events"
+              : "Read-only manual checks and feeding history"}
           </span>
         </div>
         <div className="forms-grid">
       {/* Manual Gas-Bag & Daily Observations */}
-      <article className="card card-accent-sky">
+      <article className="card">
         <div className="card-header">
           <div className="kpi-title-group">
             <span className="kpi-icon icon-sky" aria-hidden="true">
@@ -161,7 +248,7 @@ export default function OperatorForms({
           <label>
             Entry Type
             <select value={manualType} onChange={(e) => setManualType(e.target.value)} required>
-              <option value="gas_bag_volume">Gas-Bag Volume (L) — MANUAL</option>
+              <option value="gas_bag_volume">Gas-Bag Volume (L)</option>
               <option value="manual_temp">Reference Thermometer (°C)</option>
               <option value="manual_ph">Manual pH Check (target 6.5–7.5)</option>
               <option value="daily_log">Daily Operator Observation</option>
@@ -235,7 +322,7 @@ export default function OperatorForms({
       </article>
 
       {/* Feed & Seeding Events */}
-      <article className="card card-accent-emerald">
+      <article className="card">
         <div className="card-header">
           <div className="kpi-title-group">
             <span className="kpi-icon icon-emerald" aria-hidden="true">
@@ -327,16 +414,156 @@ export default function OperatorForms({
         </div>
       </section>
 
-      {/* Section B: System Configuration (Admin only) */}
+      {/* Section B: Physical ESP32 Device Configuration (Admin only) */}
+      {isAdmin && (
+      <section className="section-block" aria-label="ESP32 Device Configuration">
+        <div className="ops-section-header">
+          <h3>ESP32 Device</h3>
+          <span className="muted">
+            Local Wi-Fi endpoint and 60s polling controls
+          </span>
+        </div>
+        <article className="card">
+          <div className="card-header wrap-header">
+            <div className="kpi-title-group">
+              <span className="kpi-icon icon-emerald" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="4" y="4" width="16" height="16" rx="2" />
+                  <path d="M9 9h6v6H9z" />
+                </svg>
+              </span>
+              <h2>ESP32 HTTP Poller ({deviceStatus?.device_id || espDeviceId})</h2>
+            </div>
+            <div className="btn-row">
+              <span className="unit-tag">
+                Status: {deviceStatus?.status || "WAITING_FOR_FIRST_READING"}
+              </span>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handlePollNow}
+                disabled={espPollingNow}
+              >
+                {espPollingNow ? "Polling ESP32..." : "Poll ESP32 Now"}
+              </button>
+            </div>
+          </div>
+
+          <div className="kpi-sub" style={{ marginBottom: "0.75rem" }}>
+            Endpoint: <code>{deviceStatus?.data_endpoint || `${espUrl}/data`}</code> · Last OK:{" "}
+            <strong>
+              {deviceStatus?.last_successful_poll
+                ? formatTime(deviceStatus.last_successful_poll)
+                : "Never"}
+            </strong>
+            {deviceStatus?.last_error ? (
+              <span className="form-feedback-error"> · Last error: {deviceStatus.last_error}</span>
+            ) : null}
+          </div>
+
+          <form className="stack-form" onSubmit={submitDeviceConfig}>
+            <div className="two-col">
+              <label>
+                ESP32 IP / Base URL
+                <input
+                  type="url"
+                  required
+                  value={espUrl}
+                  onChange={(e) => {
+                    setEspDirty(true);
+                    setEspUrl(e.target.value);
+                  }}
+                  placeholder="http://192.168.1.105"
+                />
+              </label>
+              <label>
+                Device ID
+                <input
+                  type="text"
+                  required
+                  value={espDeviceId}
+                  onChange={(e) => {
+                    setEspDirty(true);
+                    setEspDeviceId(e.target.value);
+                  }}
+                  placeholder="DIG-01"
+                />
+              </label>
+            </div>
+            <div className="two-col">
+              <label>
+                Polling Interval (seconds)
+                <input
+                  type="number"
+                  min="5"
+                  max="86400"
+                  required
+                  value={espIntervalS}
+                  onChange={(e) => {
+                    setEspDirty(true);
+                    setEspIntervalS(e.target.value);
+                  }}
+                />
+              </label>
+              <label>
+                HTTP Timeout (seconds)
+                <input
+                  type="number"
+                  step="0.5"
+                  min="1"
+                  max="60"
+                  required
+                  value={espTimeoutS}
+                  onChange={(e) => {
+                    setEspDirty(true);
+                    setEspTimeoutS(e.target.value);
+                  }}
+                />
+              </label>
+            </div>
+            <label className="inline-toggle">
+              <input
+                type="checkbox"
+                checked={espPollEnabled}
+                onChange={(e) => {
+                  setEspDirty(true);
+                  setEspPollEnabled(e.target.checked);
+                }}
+              />
+              Enable automatic background ESP32 polling
+            </label>
+            <div className="btn-row">
+              <button type="submit" className="btn btn-primary" disabled={espSaving}>
+                {espSaving ? "Saving..." : "Save Device Config"}
+              </button>
+            </div>
+            <div className={`form-feedback ${espFeedback.isError ? "form-feedback-error" : ""}`}>
+              {espFeedback.text}
+            </div>
+          </form>
+
+          <details className="raw-details">
+            <summary>Hardware Wiring &amp; Sensor Notes</summary>
+            <div className="kpi-meta-line" style={{ marginTop: "0.45rem" }}>
+              GPIO 4: DS18B20 (3V3 pull-up) · GPIO 34: MQ-4 (10k/10k divider, 48h heater preheat) ·
+              GPIO 35: MQ-135 (10k/10k divider, downstream of 100g steel-wool scrubber) ·
+              GPIO 25/26: Green/Red LEDs (220 Ω)
+            </div>
+          </details>
+        </article>
+      </section>
+      )}
+
+      {/* Section C: System Configuration (Admin only) */}
       {isAdmin && (
       <section className="section-block" aria-label="System Configuration">
         <div className="ops-section-header">
-          <h3>System Configuration</h3>
+          <h3>Alarm &amp; Process Settings</h3>
           <span className="muted">
-            Temperature alarm limits, digester stage duration, and retention parameters
+            Temperature limits and digester parameters
           </span>
         </div>
-        <article className="card card-accent-indigo">
+        <article className="card">
         <div className="card-header">
           <div className="kpi-title-group">
             <span className="kpi-icon icon-indigo" aria-hidden="true">
@@ -419,7 +646,7 @@ export default function OperatorForms({
                   setCfgDirty(true);
                   setCfgFvs(e.target.value);
                 }}
-                placeholder="e.g. 0.14"
+                placeholder="e.g. 0.131"
               />
             </label>
             <label>
@@ -433,7 +660,7 @@ export default function OperatorForms({
                   setCfgDirty(true);
                   setCfgYield(e.target.value);
                 }}
-                placeholder="e.g. 300"
+                placeholder="e.g. 305"
               />
             </label>
           </div>
@@ -453,6 +680,61 @@ export default function OperatorForms({
               />
             </label>
             <label>
+              Temp Rate Limit (°C/h)
+              <input
+                type="number"
+                step="0.1"
+                min="0"
+                value={cfgRateLimit}
+                onChange={(e) => {
+                  setCfgDirty(true);
+                  setCfgRateLimit(e.target.value);
+                }}
+                placeholder="Optional, e.g. 2.0"
+              />
+            </label>
+          </div>
+          <div className="two-col">
+            <label>
+              DS18B20 Gain (Water-Bath Cal)
+              <input
+                type="number"
+                step="0.001"
+                value={cfgCalGain}
+                onChange={(e) => {
+                  setCfgDirty(true);
+                  setCfgCalGain(e.target.value);
+                }}
+                placeholder="1.0"
+              />
+            </label>
+            <label>
+              DS18B20 Offset (°C)
+              <input
+                type="number"
+                step="0.01"
+                value={cfgCalOffset}
+                onChange={(e) => {
+                  setCfgDirty(true);
+                  setCfgCalOffset(e.target.value);
+                }}
+                placeholder="0.0"
+              />
+            </label>
+          </div>
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={cfgCalApproved}
+              onChange={(e) => {
+                setCfgDirty(true);
+                setCfgCalApproved(e.target.checked);
+              }}
+            />
+            Apply approved DS18B20 water-bath calibration (gain × raw + offset)
+          </label>
+          <div className="two-col">
+            <label>
               Updated By
               <input
                 type="text"
@@ -462,6 +744,28 @@ export default function OperatorForms({
                 placeholder="Chemical / SW Lead"
               />
             </label>
+            <div style={{ display: "flex", alignItems: "flex-end" }}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setCfgDirty(true);
+                  setCfgTmin("30");
+                  setCfgTmax("35");
+                  setCfgStage("main");
+                  setCfgStageDays("26");
+                  setCfgFvs("0.131");
+                  setCfgYield("305");
+                  setCfgRt("26");
+                  setCfgFeedback({
+                    text: "Proposal defaults loaded into form (30-35 °C, f_VS 0.131, Y 305, RT 26 d). Click Update Configuration to save.",
+                    isError: false,
+                  });
+                }}
+              >
+                Load Proposal Defaults
+              </button>
+            </div>
           </div>
           <button type="submit" className="btn btn-primary">
             Update Configuration
