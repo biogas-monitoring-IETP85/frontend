@@ -19,6 +19,22 @@ const ALERT_RULES = [
     type: "invalid_data",
     trigger: "3 or more malformed or out-of-range payloads in 1 hour",
   },
+  {
+    type: "delayed_onset",
+    trigger: "Reactor temperature stayed below 25 °C for 3 readings",
+  },
+  {
+    type: "temp_rate_of_change",
+    trigger: "1-hour temperature swing exceeded configured °C/h limit",
+  },
+  {
+    type: "gas_sensor_saturated",
+    trigger: "MQ-4 or MQ-135 module output stayed above 5.0 V full scale",
+  },
+  {
+    type: "failed_startup",
+    trigger: "Day 20+ since seeding with no gas-bag volume or MQ-4 trend rise",
+  },
 ];
 
 export default function AlertsSection({
@@ -93,7 +109,7 @@ export default function AlertsSection({
                       </div>
                     )}
                     {!isCleared && meta.hint && (
-                      <div className="alert-row-hint">{meta.hint}</div>
+                      <div className="alert-row-hint">Next step: {meta.hint}</div>
                     )}
                   </div>
                   <div className="alert-row-time" title={a.start_time}>
@@ -108,7 +124,7 @@ export default function AlertsSection({
       </section>
 
       {detailed && (
-        <section className="forms-grid section-block">
+        <section className="alerts-detail-grid section-block">
           {isAdmin && (
             <article className="card">
             <div className="card-header">
@@ -138,12 +154,14 @@ export default function AlertsSection({
                   <tbody>
                     {rejected.map((r) => (
                       <tr key={r.id}>
-                        <td title={r.received_at}>{formatTime(r.received_at)}</td>
-                        <td>{r.device_id || "-"}</td>
-                        <td>
-                          <code>{r.reason_code}</code>
+                        <td className="cell-nowrap" title={r.received_at}>
+                          {formatTime(r.received_at)}
                         </td>
-                        <td>{r.detail || ""}</td>
+                        <td className="cell-nowrap">{r.device_id || "-"}</td>
+                        <td className="cell-nowrap">
+                          <code className="code-pill">{r.reason_code}</code>
+                        </td>
+                        <td className="cell-detail">{r.detail || ""}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -178,7 +196,7 @@ export default function AlertsSection({
                 <tbody>
                   {ALERT_RULES.map((rule) => (
                     <tr key={rule.type}>
-                      <td>
+                      <td className="cell-nowrap">
                         <strong>{describeAlert(rule.type).title}</strong>
                       </td>
                       <td>{rule.trigger}</td>

@@ -729,6 +729,13 @@ body {
   gap: 1rem;
 }
 
+.alerts-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
 .charts-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -996,7 +1003,7 @@ canvas {
 
 .alert-row-hint {
   font-size: 0.77rem;
-  color: var(--accent);
+  color: var(--text-strong);
   font-weight: 500;
 }
 
@@ -1266,19 +1273,44 @@ code {
 .mini-table th {
   position: sticky;
   top: 0;
+  z-index: 1;
   background: var(--surface);
   color: var(--muted);
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .mini-table th,
 .mini-table td {
   border-bottom: 1px solid var(--border);
-  padding: 0.5rem 0.55rem;
+  padding: 0.55rem 0.65rem;
   text-align: left;
+  vertical-align: top;
+  line-height: 1.45;
+}
+
+.cell-nowrap {
+  white-space: nowrap;
+}
+
+.cell-detail {
+  min-width: 210px;
+  word-break: break-word;
+}
+
+.code-pill {
+  display: inline-block;
+  padding: 0.14rem 0.42rem;
+  border-radius: 5px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  color: var(--text-strong);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .mini-table tbody tr:last-child td {
@@ -1532,6 +1564,9 @@ code {
   .charts-grid {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   }
+  .alerts-detail-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 900px) {
@@ -1580,6 +1615,7 @@ code {
   .telemetry-strip,
   .process-strip,
   .forms-grid,
+  .alerts-detail-grid,
   .charts-grid,
   .charts-grid-detailed,
   .two-col {
