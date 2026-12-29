@@ -169,3 +169,29 @@ export function updateDeviceConfig(payload, options = {}) {
     ...options,
   });
 }
+
+export function loadSimulatedDemo(scenario = "normal", count = 36, options = {}) {
+  return apiJson("/api/v1/demo/simulated", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    },
+    body: JSON.stringify({ scenario, count, replace: true }),
+    ...options,
+  });
+}
+
+export function loadReplayDemo(options = {}) {
+  return apiJson("/api/v1/demo/replay", {
+    method: "POST",
+    ...options,
+  });
+}
+
+export function clearDemoData(dataSource, options = {}) {
+  return apiJson(`/api/v1/demo/${encodeURIComponent(dataSource)}`, {
+    method: "DELETE",
+    ...options,
+  });
+}

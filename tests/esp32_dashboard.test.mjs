@@ -509,4 +509,21 @@ test("Auth pages render and api.js handles device endpoints, auth headers, and A
     })
   );
   assert.match(chartsVoltsHtml, /Volts \(V\)/);
+
+  // Verify 1-click simulated & replay API wrappers
+  const demoCalls = [];
+  globalThis.fetch = async (url, init) => {
+    demoCalls.push({ url, init });
+    return new Response(JSON.stringify({ ok: true, inserted_count: 36 }), { status: 200 });
+  };
+  await apiMod.loadSimulatedDemo("out_of_range", 36);
+  await apiMod.loadReplayDemo();
+  await apiMod.clearDemoData("simulated");
+  assert.equal(demoCalls[0].url.endsWith("/api/v1/demo/simulated"), true);
+  assert.equal(demoCalls[0].init.method, "POST");
+  assert.match(demoCalls[0].init.body, /out_of_range/);
+  assert.equal(demoCalls[1].url.endsWith("/api/v1/demo/replay"), true);
+  assert.equal(demoCalls[1].init.method, "POST");
+  assert.equal(demoCalls[2].url.endsWith("/api/v1/demo/simulated"), true);
+  assert.equal(demoCalls[2].init.method, "DELETE");
 });

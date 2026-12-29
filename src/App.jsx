@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { API_CONFIG_ERROR, apiJson, getAuthToken, getDeviceStatus, setAuthToken } from "./api";
+import {
+  API_CONFIG_ERROR,
+  apiJson,
+  clearDemoData,
+  getAuthToken,
+  getDeviceStatus,
+  loadReplayDemo,
+  loadSimulatedDemo,
+  setAuthToken,
+} from "./api";
 import { describeAlert } from "./utils/format";
 import AlertsSection from "./components/AlertsSection";
 import HistoryCharts from "./components/HistoryCharts";
@@ -26,6 +35,8 @@ export default function App() {
   const [refreshSeconds, setRefreshSeconds] = useState(5);
   const [countdown, setCountdown] = useState(5);
   const [backendError, setBackendError] = useState(API_CONFIG_ERROR);
+  const [simScenario, setSimScenario] = useState("normal");
+  const [demoBusy, setDemoBusy] = useState(false);
 
   const [currentData, setCurrentData] = useState(null);
   const [deviceStatus, setDeviceStatus] = useState(null);
@@ -178,6 +189,42 @@ export default function App() {
     clearSession("You have been signed out.");
   }
 
+  async function handleLoadSimulated() {
+    setDemoBusy(true);
+    try {
+      await loadSimulatedDemo(simScenario, 36);
+      await refreshAll();
+    } catch (err) {
+      setBackendError(`Demo load failed: ${err.message}`);
+    } finally {
+      setDemoBusy(false);
+    }
+  }
+
+  async function handleLoadReplay() {
+    setDemoBusy(true);
+    try {
+      await loadReplayDemo();
+      await refreshAll();
+    } catch (err) {
+      setBackendError(`Replay load failed: ${err.message}`);
+    } finally {
+      setDemoBusy(false);
+    }
+  }
+
+  async function handleClearDemo(source) {
+    setDemoBusy(true);
+    try {
+      await clearDemoData(source);
+      await refreshAll();
+    } catch (err) {
+      setBackendError(`Clear failed: ${err.message}`);
+    } finally {
+      setDemoBusy(false);
+    }
+  }
+
   if (authChecking) {
     return (
       <div className="auth-shell">
@@ -260,6 +307,101 @@ export default function App() {
 
           {activeTab === "overview" && (
             <>
+              {!backendError && mode === "simulated" && (
+                <section className="welcome-banner section-block" role="region" aria-label="Simulation Mode Controls">
+                  <div>
+                    <strong>Simulation Mode · Synthetic Test Data</strong>
+                    <div className="muted" style={{ fontSize: "0.8rem", marginTop: "0.1rem" }}>
+                      Generates synthetic readings and faults for testing and demos (separate from REAL ESP32 data).
+                    </div>
+                  </div>
+                  <div className="banner-actions">
+                    {isAdmin ? (
+                      <>
+                        <select
+                          className="demo-select"
+                          aria-label="Simulation scenario"
+                          value={simScenario}
+                          onChange={(e) => setSimScenario(e.target.value)}
+                          disabled={demoBusy}
+                        >
+                          <option value="normal">Normal Run (32.8 °C)</option>
+                          <option value="out_of_range">Overheating Alert (48.5 °C)</option>
+                          <option value="sensor_disconnect">DS18B20 Sensor Fault</option>
+                          <option value="dropout_backlog">30-min Gap Backlog</option>
+                          <option value="warmup">Sensor Warm-up</option>
+                        </select>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={handleLoadSimulated}
+                          disabled={demoBusy}
+                        >
+                          {demoBusy ? "Loading..." : "Load Scenario"}
+                        </button>
+                        {currentData?.has_messages && (
+                          <button
+                            type="button"
+                            className="btn"
+                            onClick={() => handleClearDemo("simulated")}
+                            disabled={demoBusy}
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      !currentData?.has_messages && (
+                        <span className="muted" style={{ fontSize: "0.78rem" }}>
+                          Ask an Admin to load a simulation scenario.
+                        </span>
+                      )
+                    )}
+                  </div>
+                </section>
+              )}
+
+              {!backendError && mode === "replay" && (
+                <section className="welcome-banner section-block" role="region" aria-label="Replay Mode Controls">
+                  <div>
+                    <strong>Replay Mode · Recorded Batch Playback</strong>
+                    <div className="muted" style={{ fontSize: "0.8rem", marginTop: "0.1rem" }}>
+                      Replays a saved dataset (sample_replay.jsonl) with original timestamps and a 20-minute gap.
+                    </div>
+                  </div>
+                  <div className="banner-actions">
+                    {isAdmin ? (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={handleLoadReplay}
+                          disabled={demoBusy}
+                        >
+                          {demoBusy ? "Loading..." : "Load Recorded Batch"}
+                        </button>
+                        {currentData?.has_messages && (
+                          <button
+                            type="button"
+                            className="btn"
+                            onClick={() => handleClearDemo("replay")}
+                            disabled={demoBusy}
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      !currentData?.has_messages && (
+                        <span className="muted" style={{ fontSize: "0.78rem" }}>
+                          Ask an Admin to load recorded batch data.
+                        </span>
+                      )
+                    )}
+                  </div>
+                </section>
+              )}
+
               {!backendError && mode === "real" && currentData && !currentData.has_messages ? (
                 <section
                   className={
