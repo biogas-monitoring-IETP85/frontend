@@ -41,11 +41,34 @@ export default function KpiGrid({ data, deviceStatus, mode = "real", onNavigate,
   );
   const sampleCount = latest?.samples ?? null;
 
-  const hasMq4Pct = latest?.mq4_trend_percent !== null && latest?.mq4_trend_percent !== undefined;
-  const hasMq4Mv = !isRealMode && latest?.mq4_mv !== null && latest?.mq4_mv !== undefined;
-  const hasMq135Pct =
-    latest?.mq135_trend_percent !== null && latest?.mq135_trend_percent !== undefined;
-  const hasMq135Mv = !isRealMode && latest?.mq135_mv !== null && latest?.mq135_mv !== undefined;
+  const mq4Volts =
+    latest?.mq4_volts !== null && latest?.mq4_volts !== undefined
+      ? Number(latest.mq4_volts)
+      : latest?.mq4_mv !== null && latest?.mq4_mv !== undefined
+        ? Number(latest.mq4_mv) / 1000
+        : null;
+  const mq4Pct =
+    latest?.mq4_trend_percent !== null && latest?.mq4_trend_percent !== undefined
+      ? Number(latest.mq4_trend_percent)
+      : mq4Volts !== null
+        ? Math.min(100, Math.max(0, (mq4Volts / 5.0) * 100))
+        : null;
+
+  const mq135Volts =
+    latest?.mq135_volts !== null && latest?.mq135_volts !== undefined
+      ? Number(latest.mq135_volts)
+      : latest?.mq135_mv !== null && latest?.mq135_mv !== undefined
+        ? Number(latest.mq135_mv) / 1000
+        : null;
+  const mq135Pct =
+    latest?.mq135_trend_percent !== null && latest?.mq135_trend_percent !== undefined
+      ? Number(latest.mq135_trend_percent)
+      : mq135Volts !== null
+        ? Math.min(100, Math.max(0, (mq135Volts / 5.0) * 100))
+        : null;
+
+  const hasMq4Pct = mq4Pct !== null;
+  const hasMq135Pct = mq135Pct !== null;
 
   const tMinCfg = latest?.esp32_temp_min ?? data?.config?.temp_alarm_min_c ?? 30;
   const tMaxCfg = latest?.esp32_temp_max ?? data?.config?.temp_alarm_max_c ?? 35;
@@ -165,32 +188,26 @@ export default function KpiGrid({ data, deviceStatus, mode = "real", onNavigate,
                 </span>
                 <h2>MQ-4 Methane Trend</h2>
               </div>
-              <span className="badge badge-rel">
-                {isRealMode || hasMq4Pct ? "%" : "mV"}
-              </span>
+              <span className="badge badge-rel">%</span>
             </div>
             <div
               className={`kpi-value ${
-                !hasMq4Pct && !hasMq4Mv && !warmingUp ? "kpi-empty" : ""
+                !hasMq4Pct && !warmingUp ? "kpi-empty" : ""
               }`}
             >
               {warmingUp
                 ? "WARMING UP"
                 : hasMq4Pct
-                  ? `${Number(latest.mq4_trend_percent).toFixed(1)}%`
-                  : hasMq4Mv
-                    ? `${Number(latest.mq4_mv).toFixed(1)} mV`
-                    : "Unavailable"}
+                  ? `${mq4Pct.toFixed(1)}%`
+                  : "Unavailable"}
             </div>
           </div>
           <div className="kpi-card-body">
             <div className="kpi-meta-line">
-              {isRealMode || hasMq4Pct
-                ? "Normalized trend · not calibrated CH₄"
-                : "Relative trend · not % CH₄"}
-              {latest?.mq4_volts !== null && latest?.mq4_volts !== undefined
-                ? ` · Output ${Number(latest.mq4_volts).toFixed(2)} V${
-                    Number(latest.mq4_volts) > 5 ? " (>5V)" : ""
+              Normalized trend · not calibrated CH₄
+              {mq4Volts !== null
+                ? ` · Output ${mq4Volts.toFixed(2)} V${
+                    mq4Volts > 5 ? " (>5V)" : ""
                   }`
                 : ""}
             </div>
@@ -213,32 +230,26 @@ export default function KpiGrid({ data, deviceStatus, mode = "real", onNavigate,
                 </span>
                 <h2>MQ-135 Gas Trend</h2>
               </div>
-              <span className="badge badge-rel">
-                {isRealMode || hasMq135Pct ? "%" : "mV"}
-              </span>
+              <span className="badge badge-rel">%</span>
             </div>
             <div
               className={`kpi-value ${
-                !hasMq135Pct && !hasMq135Mv && !warmingUp ? "kpi-empty" : ""
+                !hasMq135Pct && !warmingUp ? "kpi-empty" : ""
               }`}
             >
               {warmingUp
                 ? "WARMING UP"
                 : hasMq135Pct
-                  ? `${Number(latest.mq135_trend_percent).toFixed(1)}%`
-                  : hasMq135Mv
-                    ? `${Number(latest.mq135_mv).toFixed(1)} mV`
-                    : "Unavailable"}
+                  ? `${mq135Pct.toFixed(1)}%`
+                  : "Unavailable"}
             </div>
           </div>
           <div className="kpi-card-body">
             <div className="kpi-meta-line">
-              {isRealMode || hasMq135Pct
-                ? "Normalized trend · not H₂S ppm"
-                : "Relative trend · not H₂S ppm"}
-              {latest?.mq135_volts !== null && latest?.mq135_volts !== undefined
-                ? ` · Output ${Number(latest.mq135_volts).toFixed(2)} V${
-                    Number(latest.mq135_volts) > 5 ? " (>5V)" : ""
+              Normalized trend · not H₂S ppm
+              {mq135Volts !== null
+                ? ` · Output ${mq135Volts.toFixed(2)} V${
+                    mq135Volts > 5 ? " (>5V)" : ""
                   }`
                 : ""}
             </div>

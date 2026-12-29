@@ -23,20 +23,46 @@ export default function HistoryCharts({
   const [endInput, setEndInput] = useState("");
   const [gasMetric, setGasMetric] = useState("percent");
 
-  const readings = history?.readings || [];
+  const rawReadings = history?.readings || [];
+  const readings = rawReadings.map((r) => {
+    const mq4Volts =
+      r.mq4_volts !== null && r.mq4_volts !== undefined
+        ? Number(r.mq4_volts)
+        : r.mq4_mv !== null && r.mq4_mv !== undefined
+          ? Number(r.mq4_mv) / 1000
+          : null;
+    const mq135Volts =
+      r.mq135_volts !== null && r.mq135_volts !== undefined
+        ? Number(r.mq135_volts)
+        : r.mq135_mv !== null && r.mq135_mv !== undefined
+          ? Number(r.mq135_mv) / 1000
+          : null;
+    return {
+      ...r,
+      mq4_volts: mq4Volts,
+      mq135_volts: mq135Volts,
+      mq4_trend_percent:
+        r.mq4_trend_percent !== null && r.mq4_trend_percent !== undefined
+          ? Number(r.mq4_trend_percent)
+          : mq4Volts !== null
+            ? Number(Math.min(100, Math.max(0, (mq4Volts / 5.0) * 100)).toFixed(1))
+            : null,
+      mq135_trend_percent:
+        r.mq135_trend_percent !== null && r.mq135_trend_percent !== undefined
+          ? Number(r.mq135_trend_percent)
+          : mq135Volts !== null
+            ? Number(Math.min(100, Math.max(0, (mq135Volts / 5.0) * 100)).toFixed(1))
+            : null,
+    };
+  });
   const gaps = history?.gaps || [];
   const reportingIntervalS = history?.reporting_interval_s || (mode === "real" ? 60 : 300);
-  const hasTrendPercent = readings.some(
-    (r) => r.mq4_trend_percent !== null && r.mq4_trend_percent !== undefined
-  );
   const hasVolts = readings.some(
     (r) =>
       (r.mq4_volts !== null && r.mq4_volts !== undefined) ||
       (r.mq135_volts !== null && r.mq135_volts !== undefined)
   );
-  const hasMv = readings.some((r) => r.mq4_mv !== null && r.mq4_mv !== undefined);
-  const useTrendPercent = mode === "real" || hasTrendPercent || !hasMv;
-  const showVolts = useTrendPercent && hasVolts && gasMetric === "volts";
+  const showVolts = hasVolts && gasMetric === "volts";
 
   function selectPreset(preset) {
     setActivePreset(preset.id);
@@ -81,7 +107,7 @@ export default function HistoryCharts({
         </div>
 
         <div className="filter-bar">
-          {useTrendPercent && hasVolts && (
+          {hasVolts && (
             <div className="preset-pills" role="group" aria-label="Gas chart unit">
               <button
                 type="button"
@@ -156,32 +182,20 @@ export default function HistoryCharts({
           height={detailed ? 225 : 200}
         />
         <TimeSeriesChart
-          title={
-            showVolts
-              ? "MQ-4 Module Output (V)"
-              : useTrendPercent
-              ? "MQ-4 Methane Trend (%)"
-              : "MQ-4 Methane Trend (mV)"
-          }
+          title={showVolts ? "MQ-4 Module Output (V)" : "MQ-4 Methane Trend (%)"}
           readings={readings}
-          field={showVolts ? "mq4_volts" : useTrendPercent ? "mq4_trend_percent" : "mq4_mv"}
+          field={showVolts ? "mq4_volts" : "mq4_trend_percent"}
           color="#059669"
-          unit={showVolts ? "V" : useTrendPercent ? "%" : "mV"}
+          unit={showVolts ? "V" : "%"}
           reportingIntervalS={reportingIntervalS}
           height={detailed ? 225 : 200}
         />
         <TimeSeriesChart
-          title={
-            showVolts
-              ? "MQ-135 Module Output (V)"
-              : useTrendPercent
-              ? "MQ-135 Gas Trend (%)"
-              : "MQ-135 Gas Trend (mV)"
-          }
+          title={showVolts ? "MQ-135 Module Output (V)" : "MQ-135 Gas Trend (%)"}
           readings={readings}
-          field={showVolts ? "mq135_volts" : useTrendPercent ? "mq135_trend_percent" : "mq135_mv"}
+          field={showVolts ? "mq135_volts" : "mq135_trend_percent"}
           color="#0284c7"
-          unit={showVolts ? "V" : useTrendPercent ? "%" : "mV"}
+          unit={showVolts ? "V" : "%"}
           reportingIntervalS={reportingIntervalS}
           height={detailed ? 225 : 200}
         />

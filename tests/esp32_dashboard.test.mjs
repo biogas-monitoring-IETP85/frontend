@@ -279,7 +279,7 @@ test("Topbar renders ESP32 Online, Offline, Connecting, Waiting, and Temperature
   assert.match(faultHtml, /Temperature Sensor Fault/);
 });
 
-test("HistoryCharts preserves REAL (%) vs SIMULATED (mV) vs REPLAY modes and null temperatures", () => {
+test("HistoryCharts displays normalized % and Volts (no mV) across REAL, SIMULATED, and REPLAY modes", () => {
   const realHist = {
     reporting_interval_s: 60,
     gaps: [],
@@ -304,7 +304,32 @@ test("HistoryCharts preserves REAL (%) vs SIMULATED (mV) vs REPLAY modes and nul
   const simHtml = renderToStaticMarkup(
     React.createElement(HistoryCharts, { mode: "simulated", history: simHist, onApplyFilter: () => {}, onClearFilter: () => {} })
   );
-  assert.match(simHtml, /1420\.0 mV/);
+  assert.match(simHtml, /28\.4 %/);
+  assert.match(simHtml, /17\.6 %/);
+  assert.doesNotMatch(simHtml, /\bmV\b/);
+
+  const simKpiHtml = renderToStaticMarkup(
+    React.createElement(KpiGrid, {
+      mode: "simulated",
+      data: {
+        device_id: "SIM-01",
+        has_messages: true,
+        led_state: "NORMAL",
+        latest_reading: {
+          effective_ts: "2026-12-29T11:06:00Z",
+          reactor_temp: 33.0,
+          mq4_mv: 1446.3,
+          mq135_mv: 872.3,
+          status: 0,
+        },
+      },
+      deviceStatus: null,
+    })
+  );
+  assert.match(simKpiHtml, /28\.9%/);
+  assert.match(simKpiHtml, /17\.4%/);
+  assert.match(simKpiHtml, /Output 1\.45 V/);
+  assert.doesNotMatch(simKpiHtml, /\bmV\b/);
 
   const replayTopbar = renderToStaticMarkup(
     React.createElement(Topbar, {
